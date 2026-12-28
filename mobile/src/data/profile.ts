@@ -21,6 +21,8 @@ export type Save = {
   guest: string;
   fighter: Fighter;
   defense: Defense;
+  previousDefenses?: Defense[];
+  inbox?: { code: string; match: Match }[];
   train: SetState | null;
   receipts: Receipt[];
   xp: number;

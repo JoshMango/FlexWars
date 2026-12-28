@@ -1,5 +1,7 @@
 import React, { useState } from "react";
-import { View, TextInput, Share, Pressable } from "react-native";
+import { View, TextInput, Pressable } from "react-native";
+import { ShareCode } from "./ShareCode";
+import { readReturn, receive, saveDefense } from "../game/returns";
 import { Screen } from "./Battle";
 import { badges, fight, Match } from "../data/profile";
 import { invitation, parseInvite } from "../characters/catalog";
@@ -16,7 +18,10 @@ export function Log({
   const [plan, update] = useState(s.defense.plan),
     [code, set] = useState(""),
     [status, report] = useState("");
+  const [all, expand] = useState(false);
   const defense = parseInvite(code.trim());
+  const reply = readReturn(s, code.trim());
+  const duplicate = reply && s.inbox?.some((x) => x.code === reply.code);
   const saved = invitation(s.defense.fighter, s.defense.plan);
   const locked =
     s.battle && !s.battle.log.at(-1)?.result && s.battle.log.length > 0;
@@ -44,7 +49,7 @@ export function Log({
       {!s.matches.length && (
         <T color={muted}>Finish a duel to see the replay here.</T>
       )}
-      {s.matches.map((m) => (
+      {s.matches.slice(0, all ? 50 : 3).map((m) => (
         <Pressable
           key={m.id}
           accessibilityRole="button"
@@ -58,6 +63,37 @@ export function Log({
           <Icon id="play" color={accent} />
         </Pressable>
       ))}
+      {s.matches.length > 3 && (
+        <Button
+          title={all ? "Show recent" : "Show all matches"}
+          color={panel}
+          onPress={() => expand(!all)}
+        />
+      )}
+      <Label>Defense inbox · unverified</Label>
+      {s.inbox?.length ? (
+        s.inbox.map(({ code, match }) => (
+          <Pressable
+            key={code}
+            accessibilityRole="button"
+            accessibilityLabel={
+              "Defense replay against " + match.enemy.fighter.name
+            }
+            onPress={() => play(match)}
+            style={[u.row, { minHeight: 45 }]}
+          >
+            <T>
+              {match.enemy.fighter.name} · {match.log.at(-1)?.result} for{" "}
+              {match.player.name}
+            </T>
+            <Icon id="play" color={accent} />
+          </Pressable>
+        ))
+      ) : (
+        <T color={muted}>
+          Paste a friend&apos;s FR1 result below to see how your defense performed.
+        </T>
+      )}
       <Label>Offline challenge · unverified</Label>
       <T>
         Tap each round to set your defense. Save a copy of your current fighter
@@ -83,10 +119,7 @@ export function Log({
         title="Save defense"
         disabled={!planValid(plan)}
         onPress={() => {
-          save({
-            ...s,
-            defense: { rules: "duel.v1", fighter: s.fighter, plan },
-          });
+          save(saveDefense(s, { rules: "duel.v1", fighter: s.fighter, plan }));
           report("Defense saved");
         }}
       />
@@ -95,51 +128,47 @@ export function Log({
         Saved · {s.defense.fighter.name} /{" "}
         {s.defense.plan.map((m) => kit[m].name).join(" · ")}
       </T>
-      <TextInput
-        accessibilityLabel="Defense code"
-        style={u.field}
-        value={saved}
-        editable={false}
-        selectTextOnFocus
-      />
-      <Button
-        title="Share saved code"
-        icon="link"
-        color={panel}
-        onPress={() => {
-          void Share.share({ message: saved }).catch(() =>
-            report("Select and copy the saved code above."),
-          );
-        }}
-      />
+      <ShareCode code={saved} />
       <TextInput
         accessibilityLabel="Friend code"
-        placeholder="Paste a friend’s FW1 code"
+        placeholder="Paste an FW1 defense or FR1 result"
         placeholderTextColor={muted}
         style={u.field}
-        maxLength={1600}
+        maxLength={3200}
+        autoCapitalize="none"
+        autoCorrect={false}
         value={code}
         onChangeText={set}
       />
-      {code && !defense ? (
-        <T color={pink}>This code is invalid or incomplete.</T>
+      {code && !defense && !reply ? (
+        <T color={pink}>Invalid code or no matching saved defense.</T>
       ) : null}
-      {locked && <T color={muted}>Finish your current duel first.</T>}
-      <Button
-        title={
-          defense ? "Fight " + defense.fighter.name : "Fight a saved defense"
-        }
-        disabled={!defense || !!locked}
-        onPress={() => {
-          if (defense) {
-            save({ ...s, battle: fight(s, defense) });
-            enter();
+      {locked && !reply && <T color={muted}>Finish your current duel first.</T>}
+      {reply ? (
+        <Button
+          title={duplicate ? "View saved replay" : "Save defense replay"}
+          onPress={() => {
+            save(receive(s, code.trim()));
+            play(reply.match);
+          }}
+        />
+      ) : (
+        <Button
+          title={
+            defense ? "Fight " + defense.fighter.name : "Fight a saved defense"
           }
-        }}
-      />
+          disabled={!defense || !!locked}
+          onPress={() => {
+            if (defense) {
+              save({ ...s, battle: fight(s, defense) });
+              enter();
+            }
+          }}
+        />
+      )}
       <T color={muted}>
-        Results stay on this device. Local challenges award no currency or
-        crown.
+        Codes are shared manually. Local challenges and imported results award
+        no currency or crown.
       </T>
     </View>
   );

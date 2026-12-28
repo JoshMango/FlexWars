@@ -32,7 +32,9 @@ The Fiber adapter selects the native renderer on device and the DOM renderer on 
 
 ## Asynchronous play and invitation handoff
 
-The local code carries the rule version, frozen fighter and three legal moves. Parse with a length cap, allowlist fields and validate the full energy and cooldown sequence. This enables pass-and-play or a manually shared offline defense. A copied code reveals the plan and is unverified. A later server must store immutable defense revisions, accept only move intentions, validate access and ownership, resolve using versioned rules and return idempotent receipts. An inbox, push delivery, authenticated results and expiring universal links need that service. Never upload a guest automatically.
+The local FW1 code carries the rule version, frozen fighter and three legal moves. Parse with a length cap, allowlist fields and validate the full energy and cooldown sequence. This enables pass-and-play or a manually shared offline defense. A copied code reveals the plan and is unverified.
+
+FR1 returns contain the two recipes and plans. In `src/game/returns.ts`, match the defender to the current or nine previous distinct snapshots, re-simulate the three turns with the defender on the left and deduplicate canonical codes. Imported events stay in the local inbox. Identical defense builds are interchangeable. A code cannot establish the identity of either participant. A later server must store immutable defense revisions, accept only move intentions, validate access and ownership, resolve using versioned rules and return idempotent receipts. Push delivery, authenticated results and expiring universal links need that service. Never upload a guest automatically.
 
 ## Acceptance fixtures
 

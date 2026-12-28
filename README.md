@@ -33,7 +33,8 @@ On macOS with Xcode use `npm run ios`. For a supplementary browser preview use `
 - **Battle** opens on the exhibition. Read the incoming attack. Try Skill, Basic Attack, Ultimate. Watch the two front shots, tap 2× or skip. The first completed exhibition awards one wearable crown regardless of outcome.
 - **Train** offers three tasks per set. Quick includes trivia, arithmetic and an explicit number rule, each with 20 seconds. Chill asks for the odd tile. Memory lets you study and hide a code. Correct answers earn 10 XP and 5 gold each on completion. A perfect set gives 30 XP and 15 gold.
 - **Create** changes the name, coat, crown, shades, Ultimate name, effect and color. Solar shades cost 15 in-game gold once. Preview is cosmetic. A match already in progress keeps its starting build. Tap Rematch after customizing.
-- **Fight record** uses the clock icon. Open past results and replays, check achievements, choose three defense moves and save a snapshot. Share its code through the device share sheet and paste a friend's code to fight their saved defense locally. No result is sent back automatically.
+- **Fight record** uses the clock icon. Open past results and replays, check achievements, choose three defense moves and save a snapshot. Share its FW1 code through the device share sheet. A friend can paste it in Fight record to challenge the saved defense offline.
+- **Defense inbox** lets you see how a friend played against your fighter. After a challenge, the challenger can share the FR1 result code under the recap. Paste it into Fight record, tap Save defense replay and open it from the inbox. The defending fighter appears on the left. The app keeps the last 10 distinct defense snapshots and up to 20 imported replays. The same builds and moves produce one inbox entry. Codes are unverified, and imported replays cannot change rewards or win counts.
 - **Settings → Appearance** lets you choose Light or Dark. Dark is the initial theme. The guest save remembers your selection across restarts. Both themes preserve the same arena and fighter colors. Settings also includes a rules guide, 2× playback, silent mode, reduced motion and lightweight vector graphics.
 
 ## Combat
@@ -73,7 +74,7 @@ node scripts/ui.cjs
 | Stage | Scope |
 |---|---|
 | M0 | Local exhibition, training, fighter studio, saves, accessible controls and bundled offline validation. See verification for remaining gates. |
-| M1 | Local defense codes, replay and cosmetics are in progress. Expand the catalog, balance the game, tune low-end device performance and test on physical phones. |
+| M1 | Local defense and return codes, replay inbox and cosmetics are playable. Expand the catalog, balance the game, tune low-end device performance and test on physical phones. |
 | M2 | Planned authenticated friends, immutable server defense revisions, trusted match settlement, receipts, inbox and abuse controls. |
 | Later | Invitations with web guest duels, accessibility and localization passes, additional content pipelines, release signing and store readiness. |
 

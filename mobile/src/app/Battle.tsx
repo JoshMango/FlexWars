@@ -1,4 +1,6 @@
 import React from "react";
+import { ShareCode } from "./ShareCode";
+import { returnCode } from "../game/returns";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { View, Pressable, useWindowDimensions } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -103,6 +105,7 @@ export function Battle({
   const { width, height } = useWindowDimensions();
   const { top, bottom } = useSafeAreaInsets();
   const m = replay ?? s.battle ?? fight(s);
+  const reply = m.id !== 0 ? returnCode(m) : null;
   const { fast, reduced, lite } = s.settings;
   const { play, busy, shot, skip } = usePlayback(s.settings);
   const last = m.log[m.log.length - 1],
@@ -133,7 +136,9 @@ export function Battle({
         <View style={u.row}>
           <Label>
             {replay
-              ? "Local replay"
+              ? m.id === 0
+                ? "Unverified defense replay"
+                : "Local replay"
               : m.mode === "exhibition"
                 ? "Local exhibition"
                 : "Local defense"}
@@ -291,6 +296,16 @@ export function Battle({
                 </T>
               </View>
             ))}
+            {reply && (
+              <>
+                <Label>Send your result back</Label>
+                <T color={muted}>
+                  Your friend can paste this code into Fight record to replay
+                  the duel from their side.
+                </T>
+                <ShareCode code={reply} reply />
+              </>
+            )}
             {!replay && m.mode === "local defense" && (
               <Button
                 title="Return to exhibition"

@@ -37,7 +37,8 @@ async function main() {
     });
     const snap = async (name) => {
       await page.waitForTimeout(700);
-      await page.screenshot({ path: "../evidence/" + name + ".png" });
+      const folder = process.argv.includes("--evidence") ? "../evidence/" : "test-results/";
+      await page.screenshot({ path: folder + name + ".png" });
     };
     const state = () =>
       page.evaluate(() => JSON.parse(localStorage.getItem("flexwars.v1")));
@@ -163,6 +164,19 @@ async function main() {
     await click("Basic Attack");
     await click("Ultimate");
     assert.equal((await state()).matches[0].mode, "local defense");
+    const reply = await page.getByLabel("Return code").inputValue();
+    await click("Fight record");
+    await page.getByLabel("Friend code").fill(reply);
+    await click("Save defense replay");
+    assert.equal((await state()).inbox.length, 1);
+    await click("Close replay");
+    await page.reload();
+    await click("Fight record");
+    await click("Defense replay against Kiwi");
+    await snap("defense-web");
+    assert.equal((await state()).inbox[0].match.log[2].result, "Victory");
+    assert.equal((await state()).matches.length, 6);
+    assert.equal((await state()).gold, 0);
     await page.evaluate(() => localStorage.clear());
     await page.reload();
     await quick();

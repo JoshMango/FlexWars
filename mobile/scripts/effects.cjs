@@ -1,3 +1,4 @@
+const { Buffer } = require("node:buffer");
 // Original nonmusical transients, generated once for bundling.
 const fs = require("node:fs");
 fs.mkdirSync("assets", { recursive: true });
