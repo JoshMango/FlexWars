@@ -4,7 +4,28 @@
 
 The playable local prototype lives in [mobile](mobile). See [engineering notes](SKILLS.md), [development instructions](AGENTS.md) and [verification](evidence/README.md). No registration, API keys, paid models or hosted services are needed to play.
 
-## Launch
+## Play in a browser
+
+The browser and Android editions share the Expo game, 3D fighters, combat resolver, training sets, equipment, replay inbox, light and dark appearances, and sound effects. On a wide screen the navigation moves to the top and the arena sits beside the controls. Phone-sized windows keep the original stacked layout.
+
+From a fresh checkout, use Node 22 and run the following commands. No Android SDK is needed for the web build.
+
+```powershell
+cd mobile
+npm ci
+npm run build:web
+npm run serve:web
+```
+
+Open [FlexWars locally](http://127.0.0.1:4187/) on this computer. In Settings, wait for **Ready for offline play**. Use **Install FlexWars** if your browser offers it. The browser stores your progress locally. Close all tabs for this site and reopen it to pick up a newly installed update.
+
+- **Standalone file** — Open `builds/FlexWars.html` in a desktop browser. This copy embeds the game, fonts and effects. It works without the server. A browser may restrict saving from local files. Keep the file at the same path when updating.
+- **Phone on the same Wi-Fi** — In the project root double-click `Play on phone.cmd` on Windows, or run `npm run serve:web -- --lan` in `mobile`. Open the printed network URL on your phone. Only use a trusted network. Anyone able to reach that port can play the exported game. Keep the server running for this mode and stop it with Ctrl+C. A plain HTTP network address is for testing. Use a secure origin for installable offline play.
+- **Restart on Windows** — Double-click `Play on PC.cmd` after building. The program prints the local address. Use the same browser, address and port to return to the same guest. Browser profiles, the portable file, LAN addresses and the installed Android app have independent saves.
+
+The exported site lives in `mobile/dist` and expects a dedicated web origin at its root. The local server exposes only the web output. No public site is deployed. Both outputs are generated locally and excluded from Git.
+
+## Launch on Android
 
 Install Node 22, Android Studio with SDK 36 and JDK 17. Set ANDROID_HOME, point JAVA_HOME at JDK 17, and put platform-tools on PATH. Use a running emulator or a USB debugging device. Initial package and native builds require internet access. On Windows PowerShell use npm.cmd and npx.cmd if script execution is disabled.
 
@@ -26,7 +47,7 @@ adb shell am start -n com.joshmango.flexwars/.MainActivity
 cd ..
 ```
 
-On macOS with Xcode use `npm run ios`. For a supplementary browser preview use `npm run web`. The native and browser saves are independent. Uninstalling the app or clearing browser storage erases the local guest.
+On macOS with Xcode use `npm run ios`. For a browser development session with live updates use `npm run web`. Uninstalling the app or clearing browser storage erases the local guest.
 
 ## The first minute
 
@@ -59,14 +80,14 @@ Vesper chooses Basic Attack, Basic Attack, Ultimate. Try these fixtures against 
 
 ## Tests
 
-From `mobile` use the commands below. The last two commands run the exported web app in a private headless browser with local assets. Install Chrome or set BROWSER to a supported Playwright channel such as msedge.
+From `mobile` use the commands below. The web tests use isolated headless browser profiles and local assets. Install Chrome or set BROWSER to a supported Playwright Chromium channel such as msedge.
 
 ```powershell
 npm run typecheck
 npm run lint
 npm test
-npx expo export --platform web
-node scripts/ui.cjs
+npm run build:web
+npm run test:web
 ```
 
 ## Release plan

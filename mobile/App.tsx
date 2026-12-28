@@ -27,6 +27,12 @@ import {
   lightTheme,
   Theme,
 } from "./src/app/ui";
+import {
+  useWide,
+  useBrowserTheme,
+  BrowserOptions,
+  TemporarySaveWarning,
+} from "./src/app/browser";
 const tabs = ["Train", "Battle", "Create"] as const;
 type Route = (typeof tabs)[number] | "Settings" | "Record" | "Replay";
 function load(): Save {
@@ -43,8 +49,10 @@ function load(): Save {
 function Game() {
   const [s, set] = useState(load),
     ref = useRef(s);
+  const wide = useWide();
   const palette = s.settings.light ? lightTheme : darkTheme;
   const { u, accent, bg, gold, muted, pink, line } = palette;
+  useBrowserTheme(bg);
   const [error, report] = useState(false);
   const save = useCallback(
     (update: Save | ((current: Save) => Save)) => {
@@ -69,23 +77,93 @@ function Game() {
     if (tab === "Battle" || tab === "Create" || tab === "Train") back(tab);
     go(page);
   }
+  const navigation = (
+    <View
+      style={
+        wide
+          ? { flexDirection: "row", gap: 12 }
+          : [styles.nav, { backgroundColor: palette.nav, borderTopColor: line }]
+      }
+    >
+      {tabs.map((k) => {
+        const active = tab === k,
+          c = active ? accent : muted;
+        return (
+          <Pressable
+            key={k}
+            accessibilityRole="tab"
+            accessibilityLabel={k}
+            accessibilityState={{ selected: active }}
+            onPress={() => go(k)}
+            style={
+              wide
+                ? {
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 9,
+                    borderRadius: 13,
+                    paddingHorizontal: 22,
+                    paddingVertical: 12,
+                    backgroundColor: active ? palette.attack : "transparent",
+                  }
+                : styles.item
+            }
+          >
+            {!wide && active && (
+              <View
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  width: 48,
+                  height: 3,
+                  backgroundColor: accent,
+                }}
+              />
+            )}
+            <Icon id={k} color={c} size={23} />
+            <Label color={c}>{k}</Label>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
   return (
     <Theme.Provider value={palette}>
       <View style={{ flex: 1, backgroundColor: palette.outer }}>
-        <SafeAreaView style={[styles.page, { backgroundColor: bg }]}>
+        <SafeAreaView
+          style={[
+            styles.page,
+            { backgroundColor: bg },
+            wide && { maxWidth: 1280 },
+          ]}
+        >
           <StatusBar
             barStyle={palette.light ? "dark-content" : "light-content"}
           />
           <View
-            style={[u.row, { paddingLeft: 17, paddingRight: 6, height: 55 }]}
+            style={[
+              u.row,
+              { paddingLeft: 17, paddingRight: 6, height: 55 },
+              wide && {
+                height: 84,
+                paddingHorizontal: 32,
+                borderBottomWidth: 1,
+                borderBottomColor: line,
+              },
+            ]}
           >
-            <T face="italic" size={31} style={{ letterSpacing: -0.65 }}>
+            <T
+              face="italic"
+              size={wide ? 39 : 31}
+              style={{ letterSpacing: -0.65 }}
+            >
               FLEX
-              <T face="italic" size={31} color={accent}>
+              <T face="italic" size={wide ? 39 : 31} color={accent}>
                 WARS
               </T>
             </T>
-            <View style={[u.row, { gap: 1 }]}>
+            {wide && navigation}
+            <View style={[u.row, { gap: wide ? 10 : 1 }]}>
               <View style={[u.row, { marginRight: 7, gap: 5 }]}>
                 <Icon id="coin" color={gold} size={18} />
                 <T color={gold} face="title" size={18}>
@@ -100,6 +178,7 @@ function Game() {
               />
             </View>
           </View>
+          <TemporarySaveWarning />
           {error && (
             <T color={pink}>Storage unavailable. Free space and retry.</T>
           )}
@@ -109,6 +188,18 @@ function Game() {
           >
             <ScrollView
               key={tab}
+              contentContainerStyle={
+                wide
+                  ? {
+                      flexGrow: 1,
+                      justifyContent: "center",
+                      paddingVertical: 24,
+                      ...(tab === "Record" || tab === "Settings"
+                        ? { width: "100%", alignSelf: "center", maxWidth: 640 }
+                        : {}),
+                    }
+                  : undefined
+              }
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
@@ -208,6 +299,7 @@ function Game() {
                       </View>
                     ),
                   )}
+                  <BrowserOptions />
                   <Label>How to play</Label>
                   <T>
                     Start with 12 HP. Both moves land together. After three
@@ -222,43 +314,14 @@ function Game() {
                     Spend 4 energy for a 7 damage Ultimate. Finish your first
                     exhibition to earn the crown, even on a draw or loss.
                   </T>
-                  <T color={muted}>Local guest · Saved on this device</T>
+                  {Platform.OS !== "web" && (
+                    <T color={muted}>Local guest · Saved on this device</T>
+                  )}
                 </View>
               )}
             </ScrollView>
           </KeyboardAvoidingView>
-          <View
-            style={[
-              styles.nav,
-              { backgroundColor: palette.nav, borderTopColor: line },
-            ]}
-          >
-            {tabs.map((k) => {
-              const c = tab === k ? accent : muted;
-              return (
-                <Pressable
-                  key={k}
-                  accessibilityRole="tab"
-                  accessibilityLabel={k}
-                  accessibilityState={{ selected: tab === k }}
-                  style={styles.item}
-                  onPress={() => go(k)}
-                >
-                  <View
-                    style={{
-                      position: "absolute",
-                      top: 0,
-                      width: 48,
-                      height: 3,
-                      backgroundColor: tab === k ? accent : "transparent",
-                    }}
-                  />
-                  <Icon id={k} color={c} size={23} />
-                  <Label color={c}>{k}</Label>
-                </Pressable>
-              );
-            })}
-          </View>
+          {!wide && navigation}
         </SafeAreaView>
       </View>
     </Theme.Provider>

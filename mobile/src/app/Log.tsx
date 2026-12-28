@@ -91,7 +91,8 @@ export function Log({
         ))
       ) : (
         <T color={muted}>
-          Paste a friend&apos;s FR1 result below to see how your defense performed.
+          Paste a friend&apos;s FR1 result below to see how your defense
+          performed.
         </T>
       )}
       <Label>Offline challenge · unverified</Label>

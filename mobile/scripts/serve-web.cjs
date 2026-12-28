@@ -1,0 +1,64 @@
+/* global __dirname */
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+const os = require("node:os");
+const dir = path.resolve(__dirname, "../dist");
+const types = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".webmanifest": "application/manifest+json",
+  ".png": "image/png",
+  ".ttf": "font/ttf",
+  ".wav": "audio/wav",
+  ".txt": "text/plain",
+};
+function createServer() {
+  if (!fs.existsSync(path.join(dir, "sw.js")))
+    throw Error("Run npm run build:web first.");
+  const files = new Map(
+    fs
+      .readdirSync(dir, { recursive: true })
+      .filter((f) => types[path.extname(f)])
+      .map((f) => ["/" + f.split(path.sep).join("/"), path.join(dir, f)]),
+  );
+  return http.createServer((req, res) => {
+    let name;
+    try {
+      name = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+    } catch {
+      res.writeHead(400).end();
+      return;
+    }
+    const file = files.get(name === "/" ? "/index.html" : name);
+    if (!file || !["GET", "HEAD"].includes(req.method)) {
+      res.writeHead(404).end();
+      return;
+    }
+    res.writeHead(200, {
+      "Content-Type": types[path.extname(file)],
+      "Cache-Control": "no-cache",
+      "X-Content-Type-Options": "nosniff",
+    });
+    if (req.method === "HEAD") res.end();
+    else
+      fs.createReadStream(file)
+        .on("error", () => res.destroy())
+        .pipe(res);
+  });
+}
+if (require.main === module) {
+  const lan = process.argv.includes("--lan");
+  const port = Number(process.env.PORT || 4187);
+  createServer().listen(port, lan ? "0.0.0.0" : "127.0.0.1", () => {
+    console.log("FlexWars   http://127.0.0.1:" + port);
+    if (lan)
+      for (const net of Object.values(os.networkInterfaces()).flat()) {
+        if (net?.family === "IPv4" && !net.internal)
+          console.log(
+            "Phone on the same network   http://" + net.address + ":" + port,
+          );
+      }
+  });
+}
+module.exports = { createServer };

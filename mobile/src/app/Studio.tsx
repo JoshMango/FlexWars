@@ -1,3 +1,4 @@
+import { useWide } from "./browser";
 import React, { useState } from "react";
 import { View, TextInput, Pressable, Switch } from "react-native";
 import { Arena } from "../arena/Arena";
@@ -15,6 +16,7 @@ import { Screen } from "./Battle";
 import { Button, Heading, Icon, Label, T, useTheme } from "./ui";
 export function Studio({ s, save }: Screen) {
   const { u, gold, accent, muted, panel, ink, light } = useTheme();
+  const wide = useWide();
   const f = s.fighter;
   const [name, rename] = useState(f.name),
     [signature, sign] = useState(f.signature);
@@ -52,39 +54,58 @@ export function Studio({ s, save }: Screen) {
     );
   }
   return (
-    <View>
-      <View style={{ paddingHorizontal: 18 }}>
-        <Heading title="FIGHTER LAB" kicker="Create   /   Autosaved" />
-      </View>
-      <Arena
-        height={232}
-        studio
-        fighters={[f, rival]}
-        shot={shot}
-        lite={s.settings.lite}
-        reduced={s.settings.reduced}
-      />
-      <View style={u.pad}>
-        <View style={u.row}>
-          <T face="title" size={25} numberOfLines={1} style={{ flex: 1 }}>
-            {f.name}
-          </T>
-          <Button
-            icon={busy ? "speed" : "play"}
-            title={busy ? "Skip" : "Preview Ultimate"}
-            onPress={() => {
-              if (busy) skip();
-              else if (s.settings.reduced || s.settings.lite)
-                preview(!staticPreview);
-              else play([{ actor: 0, move: "ultimate" }]);
-            }}
+    <View
+      style={
+        wide
+          ? {
+              flexDirection: "row",
+              alignItems: "center",
+              paddingHorizontal: 36,
+              gap: 32,
+            }
+          : undefined
+      }
+    >
+      <View style={wide ? { flex: 1, gap: 15 } : undefined}>
+        <View style={{ paddingHorizontal: 18 }}>
+          <Heading title="FIGHTER LAB" kicker="Create   /   Autosaved" />
+        </View>
+        <View
+          style={wide ? { borderRadius: 22, overflow: "hidden" } : undefined}
+        >
+          <Arena
+            height={wide ? 400 : 232}
+            studio
+            fighters={[f, rival]}
+            shot={shot}
+            lite={s.settings.lite}
+            reduced={s.settings.reduced}
           />
         </View>
-        {(busy || staticPreview) && (
-          <T color={light ? ink : colors[f.color]} size={22} face="italic">
-            {f.signature} · {f.effect}
-          </T>
-        )}
+        <View style={u.pad}>
+          <View style={u.row}>
+            <T face="title" size={25} numberOfLines={1} style={{ flex: 1 }}>
+              {f.name}
+            </T>
+            <Button
+              icon={busy ? "speed" : "play"}
+              title={busy ? "Skip" : "Preview Ultimate"}
+              onPress={() => {
+                if (busy) skip();
+                else if (s.settings.reduced || s.settings.lite)
+                  preview(!staticPreview);
+                else play([{ actor: 0, move: "ultimate" }]);
+              }}
+            />
+          </View>
+          {(busy || staticPreview) && (
+            <T color={light ? ink : colors[f.color]} size={22} face="italic">
+              {f.signature} · {f.effect}
+            </T>
+          )}
+        </View>
+      </View>
+      <View style={[u.pad, wide && { width: "45%", gap: 16 }]}>
         <Label>Fighter name</Label>
         <TextInput
           accessibilityLabel="Fighter name"

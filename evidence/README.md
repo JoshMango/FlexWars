@@ -34,6 +34,16 @@ For the reverse order, the disposable emulator started with a clean guest on the
 
 On the later two-ABI APK, the same Android guest retained the previous 2–0 result and 15 gold. The emulator rejected a truncated FR1 code and imported the full test fixture for Rae against Pip. [The resulting replay](inbox-android.png) showed Pip winning 2–0 from the defender's viewpoint with 15 gold unchanged. Chrome exercised the full challenge-to-return flow, saved the [lightweight replay](defense-web.png), reloaded and opened it from the inbox. The tests used local fixtures and no messages were sent. The screenshot script writes to ignored test-results by default. Use `node scripts/ui.cjs --evidence` to refresh tracked images.
 
+## Installable and portable web builds
+
+`npm run build:web` and `npm run test:web` passed in Chrome on Windows. The browser tests used temporary profiles and local assets. In addition to the full game flow, the PWA test checked the manifest and Chrome installability diagnostics, then shut down the HTTP server, disconnected Chrome and opened the app in a fresh tab. The saved first round resumed. The test completed the exhibition, equipped the crown, renamed the fighter, completed a perfect Chill set and reopened the saved light theme. Three bundled fonts and four WAVs were cached. A ranged request returned the expected eight bytes.
+
+The single-file build opened via a file URL with networking disabled, survived a reload after the first round and finished with the crown without any HTTP requests. With browser storage deliberately blocked, a session-only warning appeared and training remained playable.
+
+[Desktop battle](desktop-battle.png) · [Desktop training](desktop-train.png) · [Desktop studio](desktop-create.png) · [Tablet viewport](tablet.png) · [Phone viewport offline](offline-phone.png)
+
+These are browser viewport checks. Installing a home-screen shortcut on a physical phone, playing over a physical Wi-Fi network, and testing Safari remain unverified.
+
 ## Platform limits
 
 No physical Android phone, iPhone, iOS simulator or App Store build was tested. Emulator frame rate does not establish performance on phones. Audio files are bundled and playback is wired, but speaker output, interruption behavior and mixing need listening tests. Two-device delivery, remote result synchronization, a web guest invitation route and store distribution are outside the locally verified flow.

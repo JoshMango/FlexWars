@@ -1,4 +1,5 @@
 import React from "react";
+import { useWide } from "./browser";
 import { ShareCode } from "./ShareCode";
 import { returnCode } from "../game/returns";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -122,88 +123,121 @@ export function Battle({
     save(next);
     play(cues(next.battle!.log.slice(-1)));
   }
-  const h = Math.max(
-    208,
-    Math.min(
-      Math.min(490, width) * 0.89,
-      height - top - bottom - (result && !busy ? 636 : 514),
-    ),
-  );
+  const wide = useWide();
+  const h = wide
+    ? Math.max(
+        315,
+        Math.min(height - 252, (Math.min(width, 1280) - 480) * 0.78, 610),
+      )
+    : Math.max(
+        208,
+        Math.min(
+          Math.min(490, width) * 0.89,
+          height - top - bottom - (result && !busy ? 636 : 514),
+        ),
+      );
   const actor = shot ? actors[shot.actor] : null;
   return (
-    <View>
-      <View style={{ paddingHorizontal: 17, gap: 3, paddingTop: 4 }}>
-        <View style={u.row}>
-          <Label>
-            {replay
-              ? m.id === 0
-                ? "Unverified defense replay"
-                : "Local replay"
-              : m.mode === "exhibition"
-                ? "Local exhibition"
-                : "Local defense"}
-          </Label>
-          <Pressable
-            accessibilityLabel="Toggle double speed"
-            accessibilityRole="button"
-            hitSlop={8}
-            onPress={() =>
-              save({ ...s, settings: { ...s.settings, fast: !fast } })
+    <View
+      style={
+        wide
+          ? {
+              flexDirection: "row",
+              alignItems: "center",
+              paddingHorizontal: 26,
+              gap: 26,
             }
-            style={u.row}
-          >
-            <Icon id="speed" size={16} color={fast ? accent : muted} />
-            <T color={fast ? accent : muted}>{fast ? "2×" : "1×"}</T>
-          </Pressable>
-        </View>
-        <View style={u.row}>
-          <Meter name={m.player.name} s={p} />
-          <View style={{ alignItems: "center", width: 64 }}>
-            <Label>Round</Label>
-            <T face="italic" size={25}>
-              {shot?.round ?? Math.min(3, m.log.length + 1)}
-              <T color={muted} size={16}>
-                {" "}
-                / 3
-              </T>
-            </T>
+          : undefined
+      }
+    >
+      <View style={wide ? { flex: 1, minWidth: 0, gap: 12 } : undefined}>
+        <View
+          style={{ paddingHorizontal: 17, gap: wide ? 10 : 3, paddingTop: 4 }}
+        >
+          <View style={u.row}>
+            <Label>
+              {replay
+                ? m.id === 0
+                  ? "Unverified defense replay"
+                  : "Local replay"
+                : m.mode === "exhibition"
+                  ? "Local exhibition"
+                  : "Local defense"}
+            </Label>
+            <Pressable
+              accessibilityLabel="Toggle double speed"
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={() =>
+                save({ ...s, settings: { ...s.settings, fast: !fast } })
+              }
+              style={u.row}
+            >
+              <Icon id="speed" size={16} color={fast ? accent : muted} />
+              <T color={fast ? accent : muted}>{fast ? "2×" : "1×"}</T>
+            </Pressable>
           </View>
-          <Meter name={enemy.name} s={e} right />
+          <View style={u.row}>
+            <Meter name={m.player.name} s={p} />
+            <View style={{ alignItems: "center", width: 64 }}>
+              <Label>Round</Label>
+              <T face="italic" size={25}>
+                {shot?.round ?? Math.min(3, m.log.length + 1)}
+                <T color={muted} size={16}>
+                  {" "}
+                  / 3
+                </T>
+              </T>
+            </View>
+            <Meter name={enemy.name} s={e} right />
+          </View>
+        </View>
+        <View
+          style={wide ? { borderRadius: 22, overflow: "hidden" } : undefined}
+        >
+          <Arena
+            height={h}
+            fighters={[m.player, enemy]}
+            reduced={reduced}
+            lite={lite}
+            shot={shot}
+            result={busy ? null : result}
+          />
+          <LinearGradient
+            pointerEvents="none"
+            colors={[bg, "transparent"]}
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 44,
+            }}
+          />
+          <LinearGradient
+            pointerEvents="none"
+            colors={["transparent", bg]}
+            style={{
+              position: "absolute",
+              bottom: 0,
+              left: 0,
+              right: 0,
+              height: 31,
+            }}
+          />
         </View>
       </View>
-      <View>
-        <Arena
-          height={h}
-          fighters={[m.player, enemy]}
-          reduced={reduced}
-          lite={lite}
-          shot={shot}
-          result={busy ? null : result}
-        />
-        <LinearGradient
-          pointerEvents="none"
-          colors={[bg, "transparent"]}
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 44,
-          }}
-        />
-        <LinearGradient
-          pointerEvents="none"
-          colors={["transparent", bg]}
-          style={{
-            position: "absolute",
-            bottom: 0,
-            left: 0,
-            right: 0,
-            height: 31,
-          }}
-        />
-      </View>
-      <View style={{ paddingHorizontal: 16, gap: 12, paddingBottom: 12 }}>
+      <View
+        style={
+          wide
+            ? {
+                width: Math.min(466, width * 0.419),
+                gap: 21,
+                paddingHorizontal: 6,
+              }
+            : { paddingHorizontal: 16, gap: 12, paddingBottom: 12 }
+        }
+      >
         {busy ? (
           <View style={[u.card, { alignItems: "center" }]}>
             <Label color={aqua}>
@@ -316,11 +350,19 @@ export function Battle({
           </>
         ) : (
           <>
+            {wide && (
+              <View style={{ gap: 6 }}>
+                <Label color={accent}>Round {m.log.length + 1} of 3</Label>
+                <T face="italic" size={44}>
+                  CHOOSE YOUR MOVE
+                </T>
+              </View>
+            )}
             <View
               style={[
                 u.row,
                 {
-                  padding: 12,
+                  padding: wide ? 18 : 12,
                   borderRadius: 14,
                   backgroundColor: intent,
                   borderColor: rim,
@@ -343,7 +385,9 @@ export function Battle({
               </T>
             </View>
             <View style={u.row}>
-              <Label color={ink}>Choose your move</Label>
+              <Label color={ink}>
+                {wide ? "Abilities" : "Choose your move"}
+              </Label>
               <T color={p.reversal ? gold : muted} size={13}>
                 Reversal {p.reversal ? "ready" : "used"}
               </T>
@@ -375,15 +419,19 @@ export function Battle({
                         borderColor: enabled ? c : line,
                         borderRadius: 15,
                         borderWidth: 1.5,
-                        paddingVertical: 11,
+                        paddingVertical: wide ? 21 : 11,
                       }}
                     >
                       <Icon
                         id={enabled ? move : "lock"}
                         color={enabled ? c : muted}
-                        size={30}
+                        size={wide ? 39 : 30}
                       />
-                      <T face="title" size={18} color={enabled ? ink : muted}>
+                      <T
+                        face="title"
+                        size={wide ? 21 : 18}
+                        color={enabled ? ink : muted}
+                      >
                         {kit[move].name}
                       </T>
                       <T size={13} color={enabled ? ink : muted}>
@@ -401,7 +449,7 @@ export function Battle({
                 );
               })}
             </View>
-            <T size={14} color={muted}>
+            <T size={wide ? 17 : 14} color={muted}>
               {p.reversal
                 ? "Fully block a hit to trigger Reversal and return 2 damage once."
                 : "Reversal spent. Both fighters still attack together."}

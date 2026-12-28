@@ -11,5 +11,6 @@ Build the Android game in `mobile/` with Expo, React Native and strict TypeScrip
 7. Run the commands in README and report platforms separately. Recheck a clean installed build in airplane mode, force-stop and relaunch. Exercise battle first and training first. Preserve evidence and disclose missing physical-device and iOS passes.
 8. Use the shared theme palette for menus, controls, labels and navigation. Check both appearances and preserve the player's fighter and effect colors.
 9. Push each completed commit to the requested GitHub repository. Check the remote branch before pushing, avoid force pushes, and keep build outputs and local credentials out of Git.
+10. Keep Android and web on one game implementation. Run `npm run build:web` then `npm run test:web` for browser changes. Verify the phone layout, wide layout, offline reopen and portable file. Keep LAN access opt-in and public deployment separate.
 
 The root workspace briefs remain available outside this clone. Keep these repository instructions, the README and SKILLS in sync with the application.

@@ -10,6 +10,7 @@ async function main() {
   try {
     const page = await browser.newPage({
       viewport: { width: 390, height: 844 },
+      serviceWorkers: "block",
     });
     const errors = [];
     page.on("pageerror", (e) => {
@@ -37,7 +38,9 @@ async function main() {
     });
     const snap = async (name) => {
       await page.waitForTimeout(700);
-      const folder = process.argv.includes("--evidence") ? "../evidence/" : "test-results/";
+      const folder = process.argv.includes("--evidence")
+        ? "../evidence/"
+        : "test-results/";
       await page.screenshot({ path: folder + name + ".png" });
     };
     const state = () =>
