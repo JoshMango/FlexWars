@@ -61,7 +61,7 @@ export function OrbitPad({ orbit }: { orbit: ReturnType<typeof useOrbit> }) {
             borderRadius: 20,
           }}
         >
-          ↻ 360°
+          ↻ Drag to rotate
         </T>
       </Pressable>
     </View>

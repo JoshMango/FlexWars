@@ -36,13 +36,13 @@ import {
   BrowserOptions,
   TemporarySaveWarning,
 } from "./src/app/browser";
-const tabs = ["Train", "Battle", "Create", "Social"] as const;
+const tabs = ["Train", "Battle", "Create", "Catalog", "Social"] as const;
 type Route =
   | (typeof tabs)[number]
   | "Settings"
   | "Record"
   | "Replay"
-  | "Catalog"
+  | "Tutorial"
   | "Practice";
 function load(): Save {
   const data = read();
@@ -80,7 +80,16 @@ function Game() {
     [s],
   );
   const [session, connect] = useState<Session>();
-  const [tab, go] = useState<Route>("Battle");
+  const [tab, go] = useState<Route>(() => {
+    const view =
+      Platform.OS === "web"
+        ? new URLSearchParams(window.location.search).get("view")
+        : null;
+    return (
+      [...tabs, "Tutorial" as const].find((k) => k.toLowerCase() === view) ??
+      (s.intro ? "Tutorial" : "Battle")
+    );
+  });
   const [last, back] = useState<Route>("Battle");
   const [record, select] = useState<Match>();
   const exit = () => go(last);
@@ -101,7 +110,7 @@ function Game() {
       style={[
         styles.nav,
         { backgroundColor: palette.nav, shadowColor: "#063040" },
-        wide && { width: 396, height: 48 },
+        wide && { width: 480, maxWidth: 480, height: 48 },
       ]}
     >
       {tabs.map((k) => {
@@ -117,7 +126,12 @@ function Game() {
             style={[styles.item, active && { backgroundColor: accent }]}
           >
             {wide && <Icon id={k} color={c} size={18} />}
-            <T color={c} size={15}>
+            <T
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              color={c}
+              size={wide ? 15 : 14}
+            >
               {k}
             </T>
           </Pressable>
@@ -131,7 +145,7 @@ function Game() {
       {error && <T color={pink}>Storage unavailable. Free space and retry.</T>}
     </>
   );
-  if (s.intro || tab === "Catalog" || tab === "Practice")
+  if (tab === "Tutorial" || tab === "Catalog" || tab === "Practice")
     return (
       <Theme.Provider value={palette}>
         <FeedbackProvider s={s}>
@@ -148,8 +162,11 @@ function Game() {
                 save={save}
                 practice={tab === "Practice"}
                 leave={() => {
-                  if (s.intro) save({ ...s, intro: false });
-                  else go("Train");
+                  if (tab === "Practice") go("Train");
+                  else {
+                    if (s.intro) save({ ...s, intro: false });
+                    go("Battle");
+                  }
                 }}
                 catalog={() => go("Catalog")}
               />
@@ -359,7 +376,7 @@ function Game() {
                         </View>
                       ),
                     )}
-                    <BrowserOptions />
+                    <BrowserOptions mutedAudio={s.settings.mute} />
                     <Label>How to play</Label>
                     <T>
                       Start with 12 HP. Both moves land together. After three

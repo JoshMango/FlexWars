@@ -1,3 +1,4 @@
+import { useFeedback } from "./feedback";
 import React, { useEffect, useState } from "react";
 import { View, useWindowDimensions } from "react-native";
 import { Button, Label, T, useTheme } from "./ui";
@@ -34,8 +35,9 @@ export function useBrowserTheme(color: string) {
     document.body.style.backgroundColor = color;
   }, [color]);
 }
-export function BrowserOptions() {
+export function BrowserOptions({ mutedAudio }: { mutedAudio: boolean }) {
   const { u, muted, accent } = useTheme();
+  const { sound } = useFeedback();
   const [ready, mark] = useState(false);
   const [canInstall, offer] = useState(!!install);
   const file = location.protocol === "file:";
@@ -73,6 +75,11 @@ export function BrowserOptions() {
           separate.
         </T>
       )}
+      <Button
+        title={mutedAudio ? "Silent mode is on" : "Test sound"}
+        disabled={mutedAudio}
+        onPress={() => sound("reward")}
+      />
       {canInstall && (
         <Button
           title="Install FlexWars"

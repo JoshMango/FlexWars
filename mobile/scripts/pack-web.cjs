@@ -41,10 +41,14 @@ const manifest = `<link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" href="./pip-192.png">
 <script>
   if("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js").catch(error=>console.warn("Offline installation failed",error));
+    navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(error=>console.warn("Offline installation failed",error));
   }
 </script>`;
-put("index.html", html.replace("</head>", manifest + "</head>"));
+const page = html.replace("</head>", manifest + "</head>");
+put("index.html", page);
+// The previous worker intercepts "/" even with a query string. A new path
+// bypasses that cache without changing the origin that owns the guest save.
+put("play.html", page);
 const files = fs
   .readdirSync(out, { recursive: true })
   .filter(

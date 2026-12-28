@@ -16,12 +16,15 @@ const types = {
 function createServer(accounts) {
   if (!fs.existsSync(path.join(dir, "sw.js")))
     throw Error("Run npm run build:web first.");
-  const files = new Map(
-    fs
-      .readdirSync(dir, { recursive: true })
-      .filter((f) => types[path.extname(f)])
-      .map((f) => ["/" + f.split(path.sep).join("/"), path.join(dir, f)]),
-  );
+  function inventory() {
+    return new Map(
+      fs
+        .readdirSync(dir, { recursive: true })
+        .filter((f) => types[path.extname(f)])
+        .map((f) => ["/" + f.split(path.sep).join("/"), path.join(dir, f)]),
+    );
+  }
+  let files = inventory();
   return http.createServer((req, res) => {
     if (accounts && req.url === "/social") return accounts.handle(req, res);
     let name;
@@ -31,6 +34,9 @@ function createServer(accounts) {
       res.writeHead(400).end();
       return;
     }
+    // Rebuilds replace Metro's hashed filenames even while this server is open.
+    if (["/", "/play.html", "/index.html", "/sw.js"].includes(name))
+      files = inventory();
     const file = files.get(name === "/" ? "/index.html" : name);
     if (!file || !["GET", "HEAD"].includes(req.method)) {
       res.writeHead(404).end();

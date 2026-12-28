@@ -46,6 +46,7 @@ const day: typeof night = {
   training: "#daf5ee",
 };
 const paths = {
+  Catalog: "M3 6L8 3Q12 10 16 3L21 6L19 12L17 11V21H7V11L5 12Z",
   Social:
     "M8 3A4 4 0 1 0 8 11A4 4 0 1 0 8 3M2 21V19Q8 10 14 19V21M17 8V16M13 12H21",
   tiles: "M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM17 13L22 18L17 23L12 18Z",

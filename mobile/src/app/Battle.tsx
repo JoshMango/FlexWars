@@ -37,7 +37,7 @@ export function Battle({
   exit: () => void;
   studio: () => void;
   navigation: React.ReactNode;
-  open: (route: "Record" | "Settings" | "Social") => void;
+  open: (route: "Record" | "Settings" | "Social" | "Tutorial") => void;
   warnings: React.ReactNode;
 }) {
   const { u, muted, ink, bg, panel, accent, gold, pink, reward, light } =
@@ -487,15 +487,20 @@ export function Battle({
             accessibilityLabel="Dismiss menu"
             onPress={() => toggle(false)}
           />
-          <View
+          <ScrollView
             style={{
               width: "100%",
               maxWidth: 460,
+              flexGrow: 0,
+              maxHeight: height - top,
+            }}
+            contentContainerStyle={{
+              width: "100%",
               borderTopLeftRadius: 32,
               borderTopRightRadius: 32,
-              padding: 22,
-              gap: 12,
-              paddingBottom: bottom + 16,
+              padding: short ? 8 : 22,
+              gap: short ? 2 : 12,
+              paddingBottom: bottom + (short ? 4 : 16),
               backgroundColor: bg,
             }}
           >
@@ -508,6 +513,15 @@ export function Battle({
                 <T color={gold}>{s.gold}</T>
               </View>
             </View>
+            <Button
+              title="Play tutorial"
+              icon="play"
+              color={panel}
+              onPress={() => {
+                toggle(false);
+                open("Tutorial");
+              }}
+            />
             {(["Record", "Settings"] as const).map((k) => (
               <Pressable
                 key={k}
@@ -541,7 +555,7 @@ export function Battle({
             )}
             {short && navigation}
             <Button title="Resume" onPress={() => toggle(false)} />
-          </View>
+          </ScrollView>
         </View>
       </Modal>
     </View>

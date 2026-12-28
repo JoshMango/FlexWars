@@ -22,6 +22,7 @@ export function Welcome({
   const [step, go] = useState(practice || s.intro === "rematch" ? 5 : 0);
   const [lesson, choose] = useState<Lesson>("Trivia");
   const [hint, help] = useState(false);
+  const replay = !practice && !s.intro;
   const q = lessons[lesson][step - 2],
     earned = Math.max(0, Math.min(3, step - 2)) * 10;
   const xp = practice ? s.xp : earned,
@@ -57,10 +58,16 @@ export function Welcome({
             </T>
           </T>
           <Button
-            title={practice ? "Back to Train" : "Skip tutorial"}
+            title={
+              practice
+                ? "Back to Train"
+                : replay
+                  ? "Exit tutorial"
+                  : "Skip tutorial"
+            }
             color={panel}
             onPress={() => {
-              if (!practice && step >= 5) {
+              if (!practice && !replay && step >= 5) {
                 save({ ...s, intro: false });
                 catalog();
               } else leave();
@@ -137,8 +144,9 @@ export function Welcome({
                     Meet your rival
                   </T>
                   <T>
-                    One quick round. Try a punch and see how much HP Vesper
-                    loses.
+                    {replay
+                      ? "Tutorial replay · Try the moves without changing your progress."
+                      : "One quick round. Try a punch and see how much HP Vesper loses."}
                   </T>
                   <Button
                     title="Basic Attack · 3 damage"
@@ -190,7 +198,7 @@ export function Welcome({
                           sound("miss");
                           return;
                         }
-                        if (step === 4) save(finishIntro(s, lesson));
+                        if (!replay && step === 4) save(finishIntro(s, lesson));
                         else sound("reward");
                         help(false);
                         go(step + 1);
@@ -206,7 +214,9 @@ export function Welcome({
                   <T>
                     {practice
                       ? "Every 10 XP adds 1 damage, up to 12."
-                      : "You earned 30 XP and 15 gold. Try that same attack again!"}{" "}
+                      : replay
+                        ? "Three correct answers double your practice damage. Try the same attack again."
+                        : "You earned 30 XP and 15 gold. Try that same attack again!"}{" "}
                     Exhibition and friend battles stay equal.
                   </T>
                   <Button
@@ -230,7 +240,7 @@ export function Welcome({
                     onPress={() => {
                       if (practice) go(5);
                       else {
-                        save({ ...s, intro: false });
+                        if (!replay) save({ ...s, intro: false });
                         catalog();
                       }
                     }}

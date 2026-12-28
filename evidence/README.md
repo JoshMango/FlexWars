@@ -2,6 +2,12 @@
 
 Run commands from `mobile/`. The complete setup and duel fixtures are in the [README](../README.md). The original GitHub checkout was commit `0a83b01`. Project files outside the clone were preserved.
 
+## Web upgrade and discovery
+
+[Five-tab navigation](light-battle-web.png) · [Replay the tutorial](menu-web.png)
+
+The upgrade check in `scripts/upgrade.cjs` reproduces a cache-first root page with two clients open. Chrome reached the catalog through play.html, activated the new worker, replayed the guided lesson after saving a battle round and opened Social and Battle while offline. The guest data matched the snapshot taken before replay.
+
 ## Catalog, first visit and Social
 
 [Welcome](welcome-android.png) · [Rematch checkpoint](boost-android.png) · [Catalog](catalog-android.png) · [Battle](animal-android.png) · [Orbit](orbit-android.png) · [Chibi](berry-web.png) · [Mixed outfit](tall-web.png) · [Ultimate](burst-web.png) · [Local friends](friends-web.png)

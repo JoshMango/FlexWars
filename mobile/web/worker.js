@@ -7,7 +7,12 @@ const urls = new Set(
   FILES.map((path) => new URL(path, self.registration.scope).href),
 );
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(key).then((cache) => cache.addAll([...urls])));
+  event.waitUntil(
+    caches
+      .open(key)
+      .then((cache) => cache.addAll([...urls]))
+      .then(() => self.skipWaiting()),
+  );
 });
 self.addEventListener("activate", (event) => {
   event.waitUntil(
@@ -31,6 +36,29 @@ self.addEventListener("fetch", (event) => {
   ) {
     url.search = "";
     url.pathname += "index.html";
+  }
+
+  if (
+    req.mode === "navigate" &&
+    ["index.html", "play.html"].some(
+      (path) =>
+        url.pathname === new URL(path, self.registration.scope).pathname,
+    )
+  ) {
+    url.search = "";
+    event.respondWith(
+      (async () => {
+        try {
+          const live = await fetch(req, { cache: "no-store" });
+          if (live.ok) return live;
+        } catch {
+          /* Offline: use the last fully installed release. */
+        }
+        const cache = await caches.open(key);
+        return (await cache.match(url.href)) ?? Response.error();
+      })(),
+    );
+    return;
   }
   if (!urls.has(url.href)) return;
   event.respondWith(
