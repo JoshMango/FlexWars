@@ -1,2 +1,80 @@
 # FlexWars
-A mobile game for Android and iOS about trivia, puzzles, character creation and short turn-based duels. A correct answer earns a move. A hard-earned accessory tells a story. Every fighter can become a challenge someone else can play.
+
+**Intelligence is the ultimate flex.** Train in short puzzle sets, personalize a raincoat-wearing pear called Pip, then take on Vesper in three rounds. The original concept linked correct answers to combat moves. The current game separates training, creation and battle. You can fight immediately.
+
+The playable local prototype lives in [mobile](mobile). See [engineering notes](SKILLS.md), [development instructions](AGENTS.md) and [verification](evidence/README.md). No registration, API keys, paid models or hosted services are needed to play.
+
+## Launch
+
+Install Node 22, Android Studio with SDK 36 and JDK 17. Set ANDROID_HOME, point JAVA_HOME at JDK 17, and put platform-tools on PATH. Use a running emulator or a USB debugging device. Initial package and native builds require internet access. On Windows PowerShell use npm.cmd and npx.cmd if script execution is disabled.
+
+```powershell
+cd mobile
+npm ci
+npm run android
+```
+
+For an offline test use the following commands with a 64-bit Android phone or x86_64 emulator. Drop the unused ABI to shorten a single-device build. The generated release variant uses a development signing key and is for local testing only.
+
+```powershell
+npx expo prebuild --platform android --no-install
+cd android
+$env:NODE_ENV = "production"
+.\gradlew.bat :app:assembleRelease "-PreactNativeArchitectures=x86_64,arm64-v8a" --max-workers=3 "-Dorg.gradle.jvmargs=-Xmx2560m -XX:MaxMetaspaceSize=1024m"
+adb install -r app\build\outputs\apk\release\app-release.apk
+adb shell am start -n com.joshmango.flexwars/.MainActivity
+cd ..
+```
+
+On macOS with Xcode use `npm run ios`. For a supplementary browser preview use `npm run web`. The native and browser saves are independent. Uninstalling the app or clearing browser storage erases the local guest.
+
+## The first minute
+
+- **Battle** opens on the exhibition. Read the incoming attack. Try Skill, Basic Attack, Ultimate. Watch the two front shots, tap 2× or skip. The first completed exhibition awards one wearable crown regardless of outcome.
+- **Train** offers three tasks per set. Quick includes trivia, arithmetic and an explicit number rule, each with 20 seconds. Chill asks for the odd tile. Memory lets you study and hide a code. Correct answers earn 10 XP and 5 gold each on completion. A perfect set gives 30 XP and 15 gold.
+- **Create** changes the name, coat, crown, shades, Ultimate name, effect and color. Solar shades cost 15 in-game gold once. Preview is cosmetic. A match already in progress keeps its starting build. Tap Rematch after customizing.
+- **Fight record** uses the clock icon. Open past results and replays, check achievements, choose three defense moves and save a snapshot. Share its code through the device share sheet and paste a friend's code to fight their saved defense locally. No result is sent back automatically.
+- **Settings → Appearance** lets you choose Light or Dark. Dark is the initial theme. The guest save remembers your selection across restarts. Both themes preserve the same arena and fighter colors. Settings also includes a rules guide, 2× playback, silent mode, reduced motion and lightweight vector graphics.
+
+## Combat
+
+These are playtest defaults for `duel.v1`. The supplied design files ended before the linked damage tables. Both fighters start with 12 HP, 0 of 4 energy and one automatic Reversal. Both actions resolve from the same pre-round state, including on knockout. Guard lasts only that round. Higher remaining HP wins after round three. Equal HP, including simultaneous knockouts, is a draw.
+
+| Move | Damage | Guard | Energy | Limit |
+|---|---:|---:|---:|---|
+| Basic Attack | 3 | 0 | +2 | Always available while alive |
+| Skill | 2 | 4 | +2 | Cannot use on consecutive rounds |
+| Ultimate | 7 | 0 | −4 | Requires full energy |
+| Reversal | 2 returned | — | 0 | First fully guarded attack only |
+
+Vesper chooses Basic Attack, Basic Attack, Ultimate. Try these fixtures against that plan.
+
+| Player plan | HP after round one | HP after round two | Final HP | Result |
+|---|---|---|---|---|
+| Skill, Basic Attack, Ultimate | 12–8 | 9–5 | 2–0 | Victory |
+| Basic Attack, Basic Attack, Ultimate | 9–9 | 6–6 | 0–0 | Draw |
+| Basic Attack three times | 9–9 | 6–6 | 0–3 | Defeat |
+| Basic Attack, Basic Attack, Skill | 9–9 | 6–6 | 3–4 | Defeat |
+
+## Tests
+
+From `mobile` use the commands below. The last two commands run the exported web app in a private headless browser with local assets. Install Chrome or set BROWSER to a supported Playwright channel such as msedge.
+
+```powershell
+npm run typecheck
+npm run lint
+npm test
+npx expo export --platform web
+node scripts/ui.cjs
+```
+
+## Release plan
+
+| Stage | Scope |
+|---|---|
+| M0 | Local exhibition, training, fighter studio, saves, accessible controls and bundled offline validation. See verification for remaining gates. |
+| M1 | Local defense codes, replay and cosmetics are in progress. Expand the catalog, balance the game, tune low-end device performance and test on physical phones. |
+| M2 | Planned authenticated friends, immutable server defense revisions, trusted match settlement, receipts, inbox and abuse controls. |
+| Later | Invitations with web guest duels, accessibility and localization passes, additional content pipelines, release signing and store readiness. |
+
+These stages reflect the available brief. Online endpoints, public releases and cloud resources have not been provisioned. All current matches are local.

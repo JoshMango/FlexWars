@@ -1,0 +1,276 @@
+import React from "react";
+import {
+  Text,
+  View,
+  Pressable,
+  TextProps,
+  ViewStyle,
+  StyleSheet,
+} from "react-native";
+import Svg, { Path } from "react-native-svg";
+
+const night = {
+  light: false,
+  accent: "#c4ff54",
+  ink: "#faf8ff",
+  muted: "#beb9d9",
+  pink: "#ff78ac",
+  gold: "#ffd566",
+  bg: "#100e20",
+  panel: "#211e39",
+  line: "#383451",
+  aqua: "#72e6ff",
+  nav: "#17142b",
+  outer: "#080716",
+  reward: "#37273a",
+  intent: "#2c1c36",
+  rim: "#58304c",
+  guard: "#193950",
+  attack: "#2f422a",
+  locked: "#181629",
+  training: "#2e284b",
+};
+const day: typeof night = {
+  light: true,
+  accent: "#176747",
+  ink: "#1d183a",
+  muted: "#564e70",
+  pink: "#ab2056",
+  gold: "#8b5105",
+  bg: "#f4f4fd",
+  panel: "#ffffff",
+  line: "#cecce4",
+  aqua: "#086482",
+  nav: "#ffffff",
+  outer: "#e2e3f2",
+  reward: "#ffedc5",
+  intent: "#ffebf2",
+  rim: "#edb4c9",
+  guard: "#cff2ff",
+  attack: "#d7f8df",
+  locked: "#e6e6f2",
+  training: "#e4dcff",
+};
+const paths = {
+  Battle:
+    "M3 2L7 3L19 15L15 19L3 7ZM16 15L21 20M13 20L20 13M14 7L18 3L22 2L21 6L17 10M4 14L10 20M8 16L3 21",
+  Train:
+    "M8 4A3 3 0 0 1 12 4V20A4 4 0 0 1 5 18A4 4 0 0 1 4 11A4 4 0 0 1 8 4M12 4A3 3 0 0 1 17 4A4 4 0 0 1 20 11A4 4 0 0 1 19 18A4 4 0 0 1 12 20M4 11L8 12M20 11L16 12M8 4V7M16 18L19 18",
+  Create: "M3 21L8 20L21 7L17 3L4 16ZM13 7L17 11M6 3V9M3 6H9M17 15V21M14 18H20",
+  basic: "M13 2L21 3L20 10L10 19L5 14ZM3 12L12 21M6 18L2 22M15 9L8 16",
+  skill: "M12 2L21 6V11Q21 18 12 22Q3 18 3 11V6ZM8 12L11 15L16 9",
+  ultimate: "M13 2L4 14H11L10 22L20 9H13ZM3 4L5 6M19 17L21 19",
+  crown: "M2 6L7 11L12 4L17 11L22 6L19 18H5ZM6 21H18",
+  log: "M4 7A10 10 0 1 1 3 15M3 2V8H9M12 7V13L16 15",
+  settings: "M3 6H7M12 6H21M3 18H12M17 18H21M7 4H12V8H7ZM12 16H17V20H12Z",
+  coin: "M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2M12 7L16 12L12 17L8 12Z",
+  close: "M5 5L19 19M5 19L19 5",
+  next: "M5 12H19M13 6L19 12L13 18",
+  lock: "M5 10H19V21H5ZM8 10V6A4 4 0 0 1 16 6V10M12 14V17",
+  play: "M6 3L21 12L6 21Z",
+  speed: "M3 5L12 12L3 19ZM12 5L21 12L12 19Z",
+  link: "M10 7L13 4A5 5 0 0 1 20 11L17 14M7 10L4 13A5 5 0 0 0 11 20L14 17M8 16L16 8",
+};
+export type IconName = keyof typeof paths;
+export function Icon({
+  id,
+  size = 22,
+  color,
+}: {
+  id: IconName;
+  size?: number;
+  color?: string;
+}) {
+  const { ink } = useTheme();
+  color ??= ink;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path
+        stroke={color}
+        strokeWidth={2.1}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+        d={paths[id]}
+      />
+    </Svg>
+  );
+}
+export function T({
+  size = 15,
+  color,
+  face = "body",
+  style,
+  ...p
+}: TextProps & {
+  size?: number;
+  color?: string;
+  face?: "title" | "body" | "italic";
+}) {
+  const { ink } = useTheme();
+  color ??= ink;
+  return (
+    <Text
+      maxFontSizeMultiplier={1.3}
+      {...p}
+      style={[{ color, fontFamily: face, fontSize: size }, style]}
+    />
+  );
+}
+export function Label({
+  children,
+  color,
+}: {
+  children: React.ReactNode;
+  color?: string;
+}) {
+  const { muted } = useTheme();
+  color ??= muted;
+  return (
+    <T
+      size={13}
+      color={color}
+      face="title"
+      style={{ letterSpacing: 1.5, textTransform: "uppercase" }}
+    >
+      {children}
+    </T>
+  );
+}
+export function Button({
+  title,
+  icon,
+  onPress,
+  color,
+  style,
+  disabled = false,
+}: {
+  title: string;
+  icon?: IconName;
+  onPress: () => void;
+  color?: string;
+  style?: ViewStyle;
+  disabled?: boolean;
+}) {
+  const { u, accent, panel, bg, ink } = useTheme();
+  color ??= accent;
+  const fg = color === panel || color === bg ? ink : bg;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        u.button,
+        {
+          backgroundColor: color,
+          opacity: disabled ? 0.44 : pressed ? 0.7 : 1,
+        },
+        style,
+      ]}
+    >
+      {icon && <Icon id={icon} color={fg} size={19} />}
+      <T face="title" color={fg} size={18}>
+        {title}
+      </T>
+    </Pressable>
+  );
+}
+export function Action({
+  id,
+  label,
+  go,
+  color,
+}: {
+  id: IconName;
+  label: string;
+  go: () => void;
+  color?: string;
+}) {
+  const { u } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={go}
+      style={u.action}
+    >
+      <Icon id={id} color={color} />
+    </Pressable>
+  );
+}
+export function Heading({
+  title,
+  kicker,
+  close,
+}: {
+  title: string;
+  kicker: string;
+  close?: () => void;
+}) {
+  const { u, accent } = useTheme();
+  return (
+    <View style={u.row}>
+      <View>
+        <Label color={accent}>{kicker}</Label>
+        <T face="italic" size={38}>
+          {title}
+        </T>
+      </View>
+      {close && <Action id="close" label="Close" go={close} />}
+    </View>
+  );
+}
+function makeTheme(palette: typeof night) {
+  const { panel, line, ink } = palette;
+  const u = StyleSheet.create({
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+    },
+    card: {
+      backgroundColor: panel,
+      borderRadius: 18,
+      borderColor: line,
+      borderWidth: 1,
+      padding: 16,
+      gap: 10,
+    },
+    pad: { paddingHorizontal: 18, paddingVertical: 14, gap: 14 },
+    action: {
+      width: 44,
+      height: 44,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    button: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+      borderRadius: 13,
+      minHeight: 49,
+      paddingHorizontal: 13,
+    },
+    field: {
+      fontFamily: "body",
+      fontSize: 17,
+      paddingHorizontal: 15,
+      minHeight: 49,
+      color: ink,
+      borderRadius: 12,
+      backgroundColor: panel,
+      borderWidth: 1,
+      borderColor: line,
+    },
+  });
+
+  return { ...palette, u };
+}
+export const darkTheme = makeTheme(night),
+  lightTheme = makeTheme(day);
+export const Theme = React.createContext(darkTheme);
+export const useTheme = () => React.useContext(Theme);

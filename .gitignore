@@ -1,0 +1,13 @@
+node_modules/
+.expo/
+android/
+ios/
+dist/
+*.log
+.gradle/
+test-results/
+*.apk
+*.jks
+*.keystore
+*.local
+.cache/

@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "FlexWars",
+    "slug": "flexwars",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "backgroundColor": "#100d21",
+    "scheme": "flexwars",
+    "android": {
+      "package": "com.joshmango.flexwars"
+    },
+    "ios": {
+      "bundleIdentifier": "com.joshmango.flexwars"
+    },
+    "plugins": [
+      "expo-font",
+      "expo-sqlite",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      "expo-asset"
+    ]
+  }
+}
