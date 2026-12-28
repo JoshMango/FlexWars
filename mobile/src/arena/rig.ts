@@ -1,3 +1,4 @@
+import { shape, wardrobe, sleeve } from "./wardrobe";
 import * as T from "three";
 import { coats, colors, Fighter } from "../characters/catalog";
 import { Move } from "../game/duel";
@@ -87,7 +88,20 @@ export function build(f: Omit<Fighter, "signature" | "name">, light = false) {
     pink = "#ff317c";
   const b = sculpt(body),
     h = sculpt(head);
-  if (pear) {
+  const model = shape(f.form);
+  const long = pear ? Math.max(0, model.height - 1) : 0;
+  head.scale.setScalar(1 - long * 0.57);
+  head.position.y += long * 0.94;
+  if (long > 0) {
+    for (const i of [-1, 1]) b.ball(ink, i * 0.265, 0.49, 0, 0.166, 0.37, 0.17);
+    b.ball(coat, 0, 1.061, 0, 0.409, 0.369, 0.33);
+    arms.forEach((g) => {
+      g.position.y += long * 0.66;
+      g.scale.y = 1 + long;
+    });
+  }
+
+  if (pear && model.base) {
     b.part(
       new T.CylinderGeometry(0.39, 0.62, 0.81, 20),
       coat,
@@ -150,7 +164,7 @@ export function build(f: Omit<Fighter, "signature" | "name">, light = false) {
         i * 0.53,
       );
     }
-  } else {
+  } else if (!pear) {
     b.part(
       new T.CylinderGeometry(0.64, 0.33, 0.84, 6),
       ink,
@@ -226,6 +240,7 @@ export function build(f: Omit<Fighter, "signature" | "name">, light = false) {
       b.box(pale, i * 0.327, 0.239, 0.271, 0.347, 0.109, 0.17);
     }
   }
+  if (pear) wardrobe(b, h, f.form, f.outfit, coat, f.crown, !!f.shades);
   if (f.shades) {
     h.box(yellow, 0, 0.064, 0.801, 0.431, 0.053, 0.044);
     for (const i of [-1, 1]) {
@@ -271,14 +286,14 @@ export function build(f: Omit<Fighter, "signature" | "name">, light = false) {
     const i = j * 2 - 1;
     if (!pear) g.position.set(i * 0.633, 1.498, 0);
     const a = sculpt(g);
-    if (pear) {
+    if (pear && model.base) {
       a.ball(coat, i * 0.039, -0.117, 0.061, 0.226, 0.298, 0.253, i * 0.23);
       a.ball("#984420", i * 0.093, -0.226, 0.248, 0.236, 0.179, 0.213);
       a.ball(ink, i * 0.107, -0.187, 0.422, 0.241, 0.239, 0.248);
       a.ball("#493853", i * 0.107, -0.165, 0.52, 0.202, 0.187, 0.181);
       a.ball(ink, -i * 0.042, -0.229, 0.552, 0.115, 0.12, 0.117);
       a.box(yellow, i * 0.1, -0.125, 0.699, 0.183, 0.042, 0.025);
-    } else {
+    } else if (!pear) {
       a.box(ink, 0, -0.32, 0, 0.27, 0.737, 0.283, i * 0.08);
       a.gem(steel, i * 0.058, 0.047, 0, 0.393, 0.421, 0.479, -i * 0.385);
       a.gem(pale, i * 0.095, 0.163, 0, 0.382, 0.238, 0.441, -i * 0.385);
@@ -298,6 +313,7 @@ export function build(f: Omit<Fighter, "signature" | "name">, light = false) {
       a.ball(ink, i * 0.034, -0.706, 0.22, 0.191, 0.199, 0.216);
       a.box(pink, i * 0.034, -0.611, 0.256, 0.335, 0.054, 0.24);
     }
+    if (pear) sleeve(a, i, f.outfit, model.base, coat, model.skin);
     a.finish();
   });
   const tail = group(body, 0.1, 1.742, -0.23);
@@ -344,7 +360,65 @@ export function build(f: Omit<Fighter, "signature" | "name">, light = false) {
       f.effect === "Tempest" ? -0.113 : angle,
     );
   }
+
+  for (let j = 0; j < 14; j++) {
+    const angle = j * 2.4,
+      r = 0.67 + (j % 3) * 0.25,
+      y = (j % 5) * 0.32 - 0.64;
+    const x = Math.cos(angle) * r,
+      z = Math.sin(angle) * r;
+    if (f.effect === "Nova") {
+      cast.ball(color, x, y, z, 0.118, 0.118, 0.118);
+      cast.ball("#fff7dd", x - 0.032, y + 0.04, z + 0.095, 0.037, 0.037, 0.037);
+    } else
+      cast.part(
+        new T.TorusGeometry(0.12, 0.017, 4, 12),
+        j % 2 ? color : "#fff7dd",
+        x,
+        y,
+        z,
+      );
+  }
   cast.finish();
+
+  const comet = group(root),
+    trail = sculpt(comet, true);
+  const nova = f.effect === "Nova";
+  for (let j = 0; j < 8; j++) {
+    const size = 0.32 - j * 0.033;
+    const y = Math.sin(j * 2.2) * 0.11,
+      z = Math.cos(j * 2.2) * 0.11;
+    trail.ball(j % 3 ? color : "#fffce7", -j * 0.185, y, z, size, size, size);
+    if (j % 2 === 0)
+      trail.part(
+        new T.TorusGeometry(size + 0.19, 0.025, 4, 16),
+        color,
+        -j * 0.185,
+        y,
+        z,
+        1,
+        1,
+        1,
+        0,
+        0,
+        pi / 2,
+      );
+  }
+  trail.finish();
+  function fire(t: number, side: number, spread: number, active: boolean) {
+    comet.visible = active && t > 0.47 && t < 0.83;
+    if (!comet.visible) return;
+    const v = Math.min(1, (t - 0.47) / 0.27);
+    const rise = Math.sin(v * pi);
+    comet.rotation.y = side === 1 ? 0 : pi;
+    comet.rotation.x = t * 14;
+    comet.position.set(
+      side * v * spread * 2,
+      1.32 + (1 - v) * 0.52 + rise * (nova ? 0.35 : 1.22),
+      0.28 + rise * 0.46,
+    );
+    comet.scale.setScalar(Math.min(1, (t - 0.47) * 15, (0.83 - t) * 13));
+  }
   const guard = group(root, 0, 1, 0.85),
     wall = sculpt(guard, true);
   wall.part(new T.TorusGeometry(0.88, 0.056, 5, 6), "#5afaff", 0, 0, 0);
@@ -368,35 +442,63 @@ export function build(f: Omit<Fighter, "signature" | "name">, light = false) {
       swing = Math.sin(pi * t);
     const jab = attack ? Math.pow(swing, 4) : 0;
     const lift = ult ? swing : 0;
+
+    const bounce = Math.max(0, pulse),
+      stretch =
+        1 +
+        0.043 * pulse +
+        lift * 0.11 -
+        damage * 0.16 -
+        (skill ? 0.07 * swing : 0);
+    body.scale.set(
+      (1 - long * 0.37) / Math.sqrt(stretch),
+      model.height * stretch,
+      1 / Math.sqrt(stretch),
+    );
+    body.rotation.y = dead
+      ? 0
+      : 0.08 * Math.sin(time * 2 + side) +
+        side * (swing * 0.24 - jab * 0.71) +
+        (ult ? side * 2 * pi * Math.min(1, Math.max(0, (t - 0.08) * 2.5)) : 0);
+    body.position.x = dead
+      ? 0
+      : 0.047 * Math.sin(time * 3 + side) - side * damage * 0.22;
     body.position.y = dead
       ? -0.14
-      : 0.035 * pulse + lift * 0.47 + (win ? Math.abs(pulse) * 0.19 : 0);
+      : bounce * bounce * 0.097 +
+        lift * 0.56 +
+        (win ? Math.abs(pulse) * 0.19 : 0);
     body.rotation.z = dead ? side * 1.13 : side * (damage * 0.34 - jab * 0.21);
-    head.rotation.z = win ? 0.12 * pulse : side * 0.04;
+    head.rotation.z = win
+      ? 0.12 * pulse
+      : side * (0.04 + 0.068 * pulse) + damage * 0.18;
     head.rotation.x = dead ? 0.33 : pulse * 0.055 - lift * 0.41;
-    tail.rotation.z = 0.12 * pulse;
+    tail.rotation.z = 0.22 * pulse;
     root.rotation.y = side * (1 - focus) * 0.56;
     arms.forEach((arm, j) => {
       const front = j === (side === 1 ? 1 : 0);
       arm.rotation.x =
         -0.16 -
-        0.061 * pulse -
+        0.18 * Math.sin(time * 3.6 + j * 1.1) -
         (front ? jab * 1.37 : 0) -
         (skill ? 1.39 : 0) -
         (win || ult ? (pear ? 1.64 : 2.6) : 0);
       arm.rotation.z =
-        (j * 2 - 1) * (0.13 + (win || ult ? 0.72 : 0) - (skill ? 0.65 : 0));
+        (j * 2 - 1) *
+        (0.19 + 0.09 * pulse + (win || ult ? 0.72 : 0) - (skill ? 0.65 : 0));
       arm.position.z = front ? jab * 0.5 : 0;
     });
     fx.visible = damage > 0 || counter;
     fx.scale.setScalar(counter ? 1 : damage);
     fx.rotation.z = time * 3;
+    fx.position.y = 1.29;
     spell.visible = ult;
     spell.position.y = f.effect === "Tempest" ? 4 - 4 * t : 1.3;
-    spell.scale.setScalar(0.7 + lift * 0.68);
+    spell.scale.setScalar(0.7 + lift * 0.68 + Math.max(0, t - 0.58) * 2.6);
     spell.rotation.y = time * 6;
+    spell.rotation.z = lift * 0.56;
     guard.visible = skill;
     guard.rotation.z = time * 0.55;
   }
-  return { root, pose };
+  return { root, pose, fire };
 }

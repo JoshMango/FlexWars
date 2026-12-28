@@ -63,6 +63,7 @@ async function main() {
       await page.waitForTimeout(900);
     };
     await page.goto("http://localhost/");
+    await click("Skip tutorial");
     await ready();
     assert.equal((await state()).settings.light, true);
     await snap("light-battle-web");
@@ -225,6 +226,7 @@ async function main() {
     assert.equal((await state()).gold, 0);
     await page.evaluate(() => localStorage.clear());
     await page.reload();
+    await click("Skip tutorial");
     await quick();
     await win(false);
     assert.equal((await state()).crown, true);

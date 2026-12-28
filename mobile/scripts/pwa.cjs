@@ -33,6 +33,7 @@ async function run() {
       await page.screenshot({ path: folder + "/" + name + ".png" });
     };
     await page.goto(url);
+    await click("Skip tutorial");
     await page.waitForFunction(
       () => !!navigator.serviceWorker.controller,
       undefined,
@@ -74,7 +75,7 @@ async function run() {
         document.fonts.check("18px title"),
       ];
     });
-    assert.deepEqual(media, [3, 4, 206, 8, true]);
+    assert.deepEqual(media, [3, 8, 206, 8, true]);
     await click("Basic Attack");
     await click("Skip");
     await click("Ultimate");
@@ -121,6 +122,7 @@ async function run() {
       if (/^https?:/.test(req.url())) requests.push(req.url());
     });
     await page.goto(portable);
+    await click("Skip tutorial");
     await click("Skill");
     await click("Skip");
     await page.reload();
@@ -143,6 +145,7 @@ async function run() {
     await page
       .getByText(/Browser storage is blocked/)
       .waitFor({ timeout: 6000 });
+    await click("Skip tutorial");
     await click("Train");
     await click("Chill");
     await page.getByLabel("Tile 1").waitFor();

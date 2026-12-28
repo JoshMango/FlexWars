@@ -1,3 +1,4 @@
+import type { Lesson } from "../game/lesson";
 import { Defense, Fighter, rival, starter } from "../characters/catalog";
 import { Move, Pair, resolve, Round, start, vesper } from "../game/duel";
 import { answer, begin, Mode, SetState } from "../training/sets";
@@ -12,13 +13,15 @@ export type Match = {
 type Receipt = {
   id: number;
   score: number;
-  mode: Mode;
+  mode: Mode | Lesson;
   xp: number;
   gold: number;
 };
 export type Save = {
   version: 1;
   guest: string;
+  owned?: number[];
+  intro?: boolean | "rematch";
   fighter: Fighter;
   defense: Defense;
   previousDefenses?: Defense[];
@@ -43,6 +46,7 @@ export type Save = {
 export function fresh(): Save {
   return {
     version: 1,
+    intro: true,
     guest: "Guest-" + Math.random().toString(36).slice(2, 7),
     fighter: starter,
     defense: {

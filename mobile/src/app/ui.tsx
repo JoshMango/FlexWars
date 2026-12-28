@@ -1,12 +1,6 @@
+import { Pressable } from "./feedback";
 import React from "react";
-import {
-  Text,
-  View,
-  Pressable,
-  TextProps,
-  ViewStyle,
-  StyleSheet,
-} from "react-native";
+import { Text, View, TextProps, ViewStyle, StyleSheet } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 const night = {
@@ -52,6 +46,8 @@ const day: typeof night = {
   training: "#daf5ee",
 };
 const paths = {
+  Social:
+    "M8 3A4 4 0 1 0 8 11A4 4 0 1 0 8 3M2 21V19Q8 10 14 19V21M17 8V16M13 12H21",
   tiles: "M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM17 13L22 18L17 23L12 18Z",
   menu: "M3 5H21M3 12H21M3 19H21",
   reversal: "M4 11A8 8 0 1 1 6 18M4 4V11H11",

@@ -3,6 +3,10 @@ const { Buffer } = require("node:buffer");
 const fs = require("node:fs");
 fs.mkdirSync("assets", { recursive: true });
 for (const [name, duration, frequency] of [
+  ["pop", 0.095, 490],
+  ["put", 0.19, 360],
+  ["reward", 0.42, 670],
+  ["miss", 0.21, 340],
   ["basic", 0.28, 148],
   ["skill", 0.43, 710],
   ["ultimate", 0.87, 80],
@@ -33,12 +37,20 @@ for (const [name, duration, frequency] of [
     const hit = Math.sin(
       6.283 * frequency * (t + 0.021 * (1 - Math.exp(-80 * t))),
     );
+
+    const bubble = ["pop", "put", "reward", "miss"].includes(name);
+    const q = name === "reward" ? (p * 3) % 1 : p;
+    const chirp = Math.sin(
+      6.283 * frequency * (t + (name === "miss" ? -0.26 : 0.53) * t * p),
+    );
     buf.writeInt16LE(
       Math.floor(
-        23000 *
-          (hit * 0.43 + noise * 0.9) *
-          Math.min(1, 1000 * t) *
-          (1 - p) ** 3,
+        bubble
+          ? 11500 * chirp * Math.min(1, q * 35) * (1 - q) ** 2
+          : 23000 *
+              (hit * 0.43 + noise * 0.9) *
+              Math.min(1, 1000 * t) *
+              (1 - p) ** 3,
       ),
       44 + i * 2,
     );

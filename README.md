@@ -4,13 +4,21 @@
 
 The playable local prototype lives in [mobile](mobile). See [engineering notes](SKILLS.md), [development instructions](AGENTS.md) and [verification](evidence/README.md). No registration, API keys, paid models or hosted services are needed to play.
 
-[Android battle](evidence/hud-android.png) · [Desktop battle](evidence/desktop-battle.png) · [Menu](evidence/menu-web.png) · [Victory](evidence/hud-win-android.png)
+[Catalog](evidence/catalog-android.png) · [Android battle](evidence/animal-android.png) · [Camera orbit](evidence/orbit-android.png) · [Social](evidence/friends-web.png) · [Desktop battle](evidence/desktop-battle.png) · [Menu](evidence/menu-web.png) · [Victory](evidence/hud-win-android.png)
+
+## What’s new
+
+- **First visit.** Try a one-round practice hit, choose Trivia, Math or Colors, then try the same hit with the extra power from three assisted questions. Completing the set saves 30 XP and 15 gold once. You can skip the tour, and existing guests bypass it. Reopen **Train → Power practice** to see 1 extra damage per 10 XP up to 12 total. Exhibition and friend rules stay equal.
+- **Create → Open catalog.** Pick one of eight original collections or combine individual pieces. Tap the selected piece again to take it off. Choose Body to use Pip, chibi, animal, or a short, medium or tall girl or boy. Four sets are free. Try the others before buying with earned gold. Purchases unlock all six pieces. The crown and Solar shades cover head and face pieces. Return to the studio for names, colors and the Ultimate preview. Active duels and saved snapshots keep their starting look.
+- **3D view.** Drag across the fighters or the catalog preview to orbit and tilt. Tap ↻ 360° to face the arena again. The turn-based actions move the fighters through the ring automatically. In lightweight mode the simplified vector art omits custom body and clothing meshes. Silent mode and reduced motion are in Settings.
+- **Social.** On the PC loopback server, use Social → Create account. Choose a test username and a unique test password. Try two separate browser profiles. Search by exact username or UID, send a request, then refresh and accept on the second account. In Fight record, save a defense. Choose Share defense with friends in Social, then refresh on the other profile to play against it. Each local session lasts up to an hour and ends on page reload. Progress is still tied to the guest on that device.
+- The test directory is local to this PC. The LAN preview, standalone HTML and default phone build support manual defense codes without credentials. No external social providers, contact imports, verified online results or cloud saves are enabled.
 
 ## Play in a browser
 
 The browser and Android editions share the Expo game, 3D fighters, combat resolver, training sets, equipment, replay inbox, light and dark appearances, and sound effects. Battle fills the viewport. Health, energy and the opponent’s intent sit above the fighters. Tap a circular move below them to act. The floating tabs move to the top on wide screens. Very short landscape windows put them in the menu.
 
-From a fresh checkout, use Node 22 and run the following commands. No Android SDK is needed for the web build.
+From a fresh checkout, use Node 22.17 or later in the 22.x line and run the following commands. No Android SDK is needed for the web build.
 
 ```powershell
 cd mobile
@@ -25,7 +33,7 @@ Open [FlexWars locally](http://127.0.0.1:4187/) on this computer. Open ☰ → S
 - **Phone on the same Wi-Fi** — In the project root double-click `Play on phone.cmd` on Windows, or run `npm run serve:web -- --lan` in `mobile`. Open the printed network URL on your phone. LAN mode uses port 4188 so the PC preview can stay open on 4187. Only use a trusted network. Anyone able to reach that port can play the exported game. Keep the server running for this mode and stop it with Ctrl+C. A plain HTTP network address is for testing. Use a secure origin for installable offline play.
 - **Restart on Windows** — Double-click `Play on PC.cmd` after building. The program prints the local address. Use the same browser, address and port to return to the same guest. Browser profiles, the portable file, LAN addresses and the installed Android app have independent saves.
 
-The exported site lives in `mobile/dist` and expects a dedicated web origin at its root. The local server exposes only the web output. No public site is deployed. Both outputs are generated locally and excluded from Git.
+The exported site lives in `mobile/dist` and expects a dedicated web origin at its root. The PC server exposes the web output and the local Social test API. LAN mode serves static game files only. No public site is deployed. Both outputs are generated locally and excluded from Git.
 
 ## Launch on Android
 
@@ -53,7 +61,7 @@ On macOS with Xcode use `npm run ios`. For a browser development session with li
 
 ## The first minute
 
-- **Battle** opens on the exhibition. Read the incoming attack. Try Skill, Basic Attack, Ultimate. Watch the two front shots, tap 2× or skip. The first completed exhibition awards one wearable crown regardless of outcome.
+- **Battle** opens on the exhibition after the tour. Read the incoming attack. Try Skill, Basic Attack, Ultimate. Watch the two front shots, tap 2× or skip. The first completed exhibition awards one wearable crown regardless of outcome.
 - **Train** offers three tasks per set. Quick includes trivia, arithmetic and an explicit number rule, each with 20 seconds. Chill asks for the odd tile. Memory lets you study and hide a code. Correct answers earn 10 XP and 5 gold each on completion. A perfect set gives 30 XP and 15 gold.
 - **Create** changes the name, coat, crown, shades, Ultimate name, effect and color. Solar shades cost 15 in-game gold once. Preview is cosmetic. A match already in progress keeps its starting build. Tap Rematch after customizing.
 - **Fight record** is in the top-right ☰ menu in Battle and under the clock icon in Train and Create. Open past results and replays, check achievements, choose three defense moves and save a snapshot. Share its FW1 code through the device share sheet. A friend can paste it in Fight record to challenge the saved defense offline.
@@ -98,7 +106,7 @@ npm run test:web
 |---|---|
 | M0 | Local exhibition, training, fighter studio, saves, accessible controls and bundled offline validation. See verification for remaining gates. |
 | M1 | Local defense and return codes, replay inbox and cosmetics are playable. Expand the catalog, balance the game, tune low-end device performance and test on physical phones. |
-| M2 | Planned authenticated friends, immutable server defense revisions, trusted match settlement, receipts, inbox and abuse controls. |
+| M2 | Loopback account and friend prototype. Still planned are hosted sign-in, immutable server defense revisions, trusted match settlement, receipts, inbox and abuse controls. |
 | Later | Invitations with web guest duels, accessibility and localization passes, additional content pipelines, release signing and store readiness. |
 
 These stages reflect the available brief. Online endpoints, public releases and cloud resources have not been provisioned. All current matches are local.

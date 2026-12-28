@@ -1,3 +1,4 @@
+import { Form, forms, Outfit, validOutfit } from "./closet";
 import { Move, planValid } from "../game/duel";
 export const coats = ["#ffb423", "#ff5574", "#2ddcc9", "#9980ff"];
 export const colors = ["#72faff", "#ff659c", "#ffce39", "#b5ff58"];
@@ -12,6 +13,8 @@ export type Fighter = {
   effect: (typeof effects)[number];
   crown: boolean;
   shades?: boolean;
+  form?: Form;
+  outfit?: Outfit;
 };
 export const starter: Fighter = {
   version: 1,
@@ -57,6 +60,8 @@ export function parseInvite(input: string): Defense | null {
       !planValid(plan) ||
       f.version !== 1 ||
       f.body !== "pear" ||
+      (f.form !== undefined && !forms.includes(f.form)) ||
+      (f.outfit !== undefined && !validOutfit(f.outfit)) ||
       typeof f.crown !== "boolean" ||
       (f.shades !== undefined && typeof f.shades !== "boolean") ||
       !Number.isInteger(f.coat) ||
@@ -99,6 +104,8 @@ export function parseInvite(input: string): Defense | null {
         effect,
         crown,
         shades,
+        form: f.form,
+        outfit: f.outfit,
       },
     };
   } catch {

@@ -1,6 +1,7 @@
+import { Pressable } from "./feedback";
 import { useWide } from "./browser";
 import React, { useState } from "react";
-import { View, TextInput, Pressable, Switch } from "react-native";
+import { View, TextInput, Switch } from "react-native";
 import { Arena } from "../arena/Arena";
 import { usePlayback } from "../arena/playback";
 import {
@@ -14,7 +15,7 @@ import {
 import { buyShades } from "../data/profile";
 import { Screen } from "./Battle";
 import { Button, Heading, Icon, Label, T, useTheme } from "./ui";
-export function Studio({ s, save }: Screen) {
+export function Studio({ s, save, catalog }: Screen & { catalog: () => void }) {
   const { u, gold, accent, muted, panel, ink, light } = useTheme();
   const wide = useWide();
   const f = s.fighter;
@@ -99,6 +100,7 @@ export function Studio({ s, save }: Screen) {
               }}
             />
           </View>
+          <Button title="Open catalog" icon="Create" onPress={catalog} />
           {(busy || staticPreview) && (
             <T color={light ? ink : colors[f.color]} size={22} face="italic">
               {f.signature} · {f.effect}

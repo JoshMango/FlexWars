@@ -8,9 +8,16 @@ Use Node 22, npm, Expo SDK 56, React 19 and React Native 0.85. The native toolch
 
 The same `App.tsx` uses platform adapters for Fiber, storage and browser integration. `src/app/browser.web.tsx` handles the install prompt, browser theme color, offline readiness and a warning for blocked storage. At 900 CSS pixels, navigation moves up and the studio uses two columns. Battle renders outside the page scroll view. Keep the arena full bleed, use safe insets for the controls and keep the recap scrollable. Check very short landscape windows with the tabs inside the menu.
 
-Use `npm run build:web` after source changes. The packer takes the Expo export and emits a manifest, icons and a revisioned worker that only serves files on its asset list. It handles audio range requests from the full cached WAVs and retires previous versions on activation. A second output in `builds/FlexWars.html` embeds the same bundle and its seven audio/font assets. The packer checks the expected asset paths and fails if the Expo export format changes. Regenerate icons after changing `web/pip.svg` with `node scripts/icons.cjs`.
+Use `npm run build:web` after source changes. The packer takes the Expo export and emits a manifest, icons and a revisioned worker that only serves files on its asset list. It handles audio range requests from the full cached WAVs and retires previous versions on activation. A second output in `builds/FlexWars.html` embeds the same bundle and its eleven audio/font assets. The packer checks the expected asset paths and fails if the Expo export format changes. Regenerate icons after changing `web/pip.svg` with `node scripts/icons.cjs`.
 
 Run `npm run test:web` from `mobile`. The gameplay suite isolates requests from service workers. The PWA suite uses a temporary browser profile and local server, checks installability, disconnects the browser and stops the server, reopens a match in another tab, and checks the portable file separately. Use `node scripts/pwa.cjs --evidence` for screenshots.
+
+## Catalog, practice and Social
+
+- `src/characters/closet.ts` owns stable slot and collection IDs. Append to the collection to preserve purchased IDs. The model builder in `src/arena/wardrobe.ts` fits procedural parts to the same head, body and arm pivots. Only IDs go in a recipe. Test paid preview without saving, repeat equips, removals and FW1/FR1 round trips. The lightweight renderer is a generic fallback.
+- The first launch uses `intro: true`. Finishing three assisted questions writes a single receipt and sets the rematch checkpoint. Missing or false means a returning guest. The local power demonstration uses `src/game/lesson.ts`. Keep it separate from the simultaneous resolver.
+- The local Node 22.17+ account directory in `scripts/social.cjs` uses SQLite in the ignored project cache, scrypt password hashes and memory-only expiring sessions. No automatic guest upload. The user must explicitly share a defense. Only accepted friends can retrieve the snapshot. Never expose this prototype on the LAN. Mobile can target a compatible HTTPS service via EXPO_PUBLIC_SOCIAL_URL at build time. No hosted endpoint is configured.
+- `npm run test:web` also runs the new-player and catalog checks in `scripts/closet.cjs` and two isolated browser profiles against a temporary in-memory account directory in `scripts/friends.cjs`. Browser screenshots go to `mobile/test-results`.
 
 ## Match engine
 

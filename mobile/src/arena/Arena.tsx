@@ -1,6 +1,6 @@
 import { Daybreak } from "./Daybreak";
 import React, { useMemo, useEffect, useState } from "react";
-import { View, StyleSheet } from "react-native";
+import { Animated, Platform, View, StyleSheet } from "react-native";
 import Svg, {
   Path,
   Defs,
@@ -29,6 +29,7 @@ type Scene = {
   fighters: Pair<Fighter>;
   shot?: Shot;
   studio?: boolean;
+  orbit?: React.RefObject<{ yaw: number; pitch: number }>;
   light?: boolean;
   reduced: boolean;
   result?: string | null;
@@ -170,17 +171,55 @@ function stage(light?: boolean) {
       t,
     );
   }
+
+  // Low-poly landmarks beyond the ring make orbit and camera travel visible.
+  for (let j = 0; j < 18; j++) {
+    const angle = (2 * pi * j) / 18,
+      r = 5.6 + (j % 3) * 0.42,
+      x = Math.sin(angle) * r,
+      z = Math.cos(angle) * r;
+    const h = 0.72 + (j % 4) * 0.24;
+    const post = new T.Group();
+    root.add(post);
+    post.position.set(x, 0, z);
+    const lamp = sculpt(post, true);
+    lamp.part(
+      new T.CylinderGeometry(0.18, 0.31, h, 8),
+      light ? "#489f99" : "#563d8c",
+      0,
+      h / 2 - 0.31,
+      0,
+    );
+    lamp.ball(light ? "#fff7ac" : "#fd93cf", 0, h - 0.24, 0, 0.17, 0.17, 0.17);
+    lamp.part(
+      new T.TorusGeometry(0.29, 0.029, 4, 16),
+      light ? "#effffb" : "#ae88fc",
+      0,
+      h - 0.24,
+      0,
+      1,
+      1,
+      1,
+      0.23,
+      pi / 2,
+    );
+    lamp.finish();
+  }
   s.finish();
   return root;
 }
 const pi = Math.PI;
 function useRig(
-  { body, version, coat, crown, shades, effect, color }: Fighter,
+  { body, version, coat, crown, shades, effect, color, form, outfit }: Fighter,
   light?: boolean,
 ) {
   const rig = useMemo(
-    () => build({ body, version, coat, crown, shades, effect, color }, light),
-    [body, version, coat, crown, shades, effect, color, light],
+    () =>
+      build(
+        { body, version, coat, crown, shades, effect, color, form, outfit },
+        light,
+      ),
+    [body, version, coat, crown, shades, effect, color, form, outfit, light],
   );
   useDispose(rig.root);
   return rig;
@@ -197,11 +236,19 @@ function useDispose(root: T.Group) {
     [root],
   );
 }
+function lightPosts(platform: T.Group, yaw: number, studio?: boolean) {
+  for (const post of platform.children)
+    if (post instanceof T.Group)
+      post.visible =
+        !studio &&
+        post.position.z * Math.cos(yaw) + post.position.x * Math.sin(yaw) < 0;
+}
 function World({
   fighters: [a, b],
   shot,
   studio,
   reduced,
+  orbit,
   result,
   light,
 }: Scene) {
@@ -214,26 +261,56 @@ function World({
     const t = shot
       ? Math.max(0, Math.min(1, (Date.now() - shot.start) / shot.length))
       : 0;
-    const focus = Math.min(1, t * 6, Math.max(0, (0.73 - t) * 7));
+
+    const charged = shot?.move === "ultimate";
+    const ramp = Math.min(1, t * 5, Math.max(0, (0.72 - t) * 6));
+    const focus = ramp * ramp * (3 - 2 * ramp);
+    const view = orbit?.current;
+    const blend = shot ? Math.max(0, 1 - t * 6, (t - 0.86) * 7.14) : 1;
+    const yaw =
+      Math.atan2(Math.sin(view?.yaw ?? 0), Math.cos(view?.yaw ?? 0)) * blend +
+      (charged
+        ? Math.sin(t * pi * 2) * focus * 0.58 * (shot?.actor ? 1 : -1)
+        : 0);
+    const pitch = (view?.pitch ?? 0) * blend;
+
     const impact = Math.max(0, 1 - Math.abs(t - 0.74) * 6);
 
     const ratio = size.width / size.height;
     const spread = Math.min(2.05, Math.max(1.45, ratio * 1.25));
     const lunge =
-      shot?.move === "basic" ? Math.pow(Math.sin(t * pi), 3) * spread : 0;
+      shot?.move === "basic"
+        ? Math.pow(
+            Math.sin(
+              (Math.min(1, t < 0.73 ? t / 0.73 : (1 - t) / 0.27) * pi) / 2,
+            ),
+            3,
+          ) *
+          (spread * 2 - 1.14)
+        : 0;
     const x = studio ? 0 : (shot?.actor === 1 ? 1 : -1) * (spread - lunge);
     const cam = camera as T.PerspectiveCamera;
     const h = studio
-      ? 3.45
+      ? a.form?.startsWith("Tall")
+        ? 4.28
+        : 3.77
       : Math.max(
           size.height < 500 ? 8.7 : size.height < 820 ? 7.15 : 6.15,
           5.85 / ratio,
           result ? 11.8 : 0,
         );
-    const zoom = studio ? 0.24 : h - Math.max(4.8, 3.3 / ratio);
+    const zoom = studio
+      ? charged
+        ? -0.75
+        : 0.12
+      : h - Math.max(charged ? 5.8 : 4.8, (charged ? 3.86 : 3.3) / ratio);
     const center =
-      (studio ? 1.35 : 1.42 - Math.max(0, h - 7) * 0.035) +
-      focus * (shot?.move === "ultimate" ? 0.51 : 0.1);
+      (studio
+        ? a.form?.startsWith("Tall")
+          ? 1.75
+          : 1.46
+        : 1.42 - Math.max(0, h - 7) * 0.035) +
+      focus * (shot?.move === "ultimate" ? 0.81 : 0.15);
     cam.fov = (2 * Math.atan((h - focus * zoom) / 17) * 180) / pi;
 
     // Leave the lower half of the screen free for the recap without moving either rig.
@@ -248,11 +325,19 @@ function World({
       );
     else if (cam.view?.enabled) cam.clearViewOffset();
     else cam.updateProjectionMatrix();
+
+    lightPosts(platform, yaw, studio);
+    const kick = impact * (charged ? 0.17 : 0.055);
     cam.position.set(
-      focus * x + impact * 0.066,
-      center + 1.87 - 0.98 * focus,
-      8.3,
+      focus * x + Math.sin(yaw) * 8.3 + Math.sin(t * 123) * kick,
+      center +
+        1.87 +
+        pitch -
+        focus * (charged ? 1.63 : 0.98) +
+        Math.cos(t * 114) * kick,
+      Math.cos(yaw) * 8.3,
     );
+
     cam.lookAt(focus * x, center - 0.18 * focus, 0);
     [left, right].forEach((rig, i) => {
       const side = i === 0 ? 1 : -1,
@@ -263,7 +348,20 @@ function World({
       rig.root.position.x = studio
         ? 0
         : side * (-spread + (dead ? 1.19 : 0) + (active ? lunge : 0));
-      rig.root.position.z = active ? focus * 0.48 : 0;
+
+      const drift =
+        studio || result
+          ? 0
+          : Math.sin(time * 1.85 + side) * 0.31 * (1 - focus);
+      rig.root.position.z =
+        drift +
+        (active
+          ? focus * 0.56 + Math.sin(t * pi * 2) * lunge * 0.32
+          : -impact * 0.33);
+      if (!studio && !result)
+        rig.root.position.x +=
+          side * (drift * 0.38 + (!active ? -impact * 0.24 : 0));
+
       rig.pose(
         time,
         side,
@@ -275,6 +373,8 @@ function World({
         studio ? 1 : focus,
         !!shot?.counter && !active && impact > 0.12,
       );
+      rig.fire(t, side, spread, active && charged && !studio);
+      if (active) rig.root.rotation.y += yaw * focus;
     });
   });
   return (
@@ -398,6 +498,29 @@ class Safety extends React.Component<{
 }
 export function Arena(props: Scene & { height: number; lite: boolean }) {
   const [aspect, resize] = useState(1);
+
+  const glow = useState(() => new Animated.Value(0))[0];
+  const shot = props.shot;
+  useEffect(() => {
+    glow.setValue(0);
+    if (!shot || shot.move !== "ultimate" || props.reduced) return;
+    const driver = Platform.OS !== "web";
+    const burst = Animated.sequence([
+      Animated.delay(shot.length * 0.68),
+      Animated.timing(glow, {
+        toValue: 0.42,
+        duration: 55,
+        useNativeDriver: driver,
+      }),
+      Animated.timing(glow, {
+        toValue: 0,
+        duration: 230,
+        useNativeDriver: driver,
+      }),
+    ]);
+    burst.start();
+    return () => burst.stop();
+  }, [glow, shot, props.reduced]);
   const [failed, set] = useState(false);
   const fallback = <Lite {...props} />;
   return (
@@ -438,6 +561,13 @@ export function Arena(props: Scene & { height: number; lite: boolean }) {
           </Canvas>
         </Safety>
       )}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          { backgroundColor: "#fffad5", opacity: glow },
+        ]}
+      />
     </View>
   );
 }

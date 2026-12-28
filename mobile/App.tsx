@@ -1,8 +1,11 @@
+import { Social, Session } from "./src/app/Social";
+import { Catalog } from "./src/app/Catalog";
+import { Welcome } from "./src/app/Welcome";
+import { Pressable, FeedbackProvider } from "./src/app/feedback";
 import React, { useCallback, useState, useRef } from "react";
 import {
   View,
   StatusBar,
-  Pressable,
   ScrollView,
   Switch,
   KeyboardAvoidingView,
@@ -33,8 +36,14 @@ import {
   BrowserOptions,
   TemporarySaveWarning,
 } from "./src/app/browser";
-const tabs = ["Train", "Battle", "Create"] as const;
-type Route = (typeof tabs)[number] | "Settings" | "Record" | "Replay";
+const tabs = ["Train", "Battle", "Create", "Social"] as const;
+type Route =
+  | (typeof tabs)[number]
+  | "Settings"
+  | "Record"
+  | "Replay"
+  | "Catalog"
+  | "Practice";
 function load(): Save {
   const data = read();
   if (data) {
@@ -70,12 +79,19 @@ function Game() {
     },
     [s],
   );
+  const [session, connect] = useState<Session>();
   const [tab, go] = useState<Route>("Battle");
   const [last, back] = useState<Route>("Battle");
   const [record, select] = useState<Match>();
   const exit = () => go(last);
   function open(page: Route) {
-    if (tab === "Battle" || tab === "Create" || tab === "Train") back(tab);
+    if (
+      tab === "Battle" ||
+      tab === "Create" ||
+      tab === "Train" ||
+      tab === "Social"
+    )
+      back(tab);
     go(page);
   }
 
@@ -85,7 +101,7 @@ function Game() {
       style={[
         styles.nav,
         { backgroundColor: palette.nav, shadowColor: "#063040" },
-        wide && { width: 354, height: 48 },
+        wide && { width: 396, height: 48 },
       ]}
     >
       {tabs.map((k) => {
@@ -100,7 +116,7 @@ function Game() {
             onPress={() => go(k)}
             style={[styles.item, active && { backgroundColor: accent }]}
           >
-            <Icon id={k} color={c} size={18} />
+            {wide && <Icon id={k} color={c} size={18} />}
             <T color={c} size={15}>
               {k}
             </T>
@@ -115,214 +131,264 @@ function Game() {
       {error && <T color={pink}>Storage unavailable. Free space and retry.</T>}
     </>
   );
+  if (s.intro || tab === "Catalog" || tab === "Practice")
+    return (
+      <Theme.Provider value={palette}>
+        <FeedbackProvider s={s}>
+          <SafeAreaView style={{ flex: 1, backgroundColor: bg }}>
+            <StatusBar
+              barStyle={palette.light ? "dark-content" : "light-content"}
+            />
+            {warnings}
+            {tab === "Catalog" ? (
+              <Catalog s={s} save={save} done={() => go("Create")} />
+            ) : (
+              <Welcome
+                s={s}
+                save={save}
+                practice={tab === "Practice"}
+                leave={() => {
+                  if (s.intro) save({ ...s, intro: false });
+                  else go("Train");
+                }}
+                catalog={() => go("Catalog")}
+              />
+            )}
+          </SafeAreaView>
+        </FeedbackProvider>
+      </Theme.Provider>
+    );
   if (arena)
     return (
       <Theme.Provider value={palette}>
-        <StatusBar
-          barStyle={palette.light ? "dark-content" : "light-content"}
-        />
-        <Battle
-          s={s}
-          save={save}
-          replay={tab === "Replay" ? record : undefined}
-          exit={() => go("Record")}
-          studio={() => go("Create")}
-          open={open}
-          navigation={navigation}
-          warnings={warnings}
-        />
+        <FeedbackProvider s={s}>
+          <StatusBar
+            barStyle={palette.light ? "dark-content" : "light-content"}
+          />
+          <Battle
+            s={s}
+            save={save}
+            replay={tab === "Replay" ? record : undefined}
+            exit={() => go("Record")}
+            studio={() => go("Create")}
+            open={open}
+            navigation={navigation}
+            warnings={warnings}
+          />
+        </FeedbackProvider>
       </Theme.Provider>
     );
   return (
     <Theme.Provider value={palette}>
-      <View style={{ flex: 1, backgroundColor: palette.outer }}>
-        <SafeAreaView
-          style={[
-            styles.page,
-            { backgroundColor: bg },
-            wide && { maxWidth: 1280 },
-          ]}
-        >
-          <StatusBar
-            barStyle={palette.light ? "dark-content" : "light-content"}
-          />
-          <View
+      <FeedbackProvider s={s}>
+        <View style={{ flex: 1, backgroundColor: palette.outer }}>
+          <SafeAreaView
             style={[
-              u.row,
-              { paddingLeft: 17, paddingRight: 6, height: 55 },
-              wide && {
-                height: 84,
-                paddingHorizontal: 32,
-                borderBottomWidth: 1,
-                borderBottomColor: line,
-              },
+              styles.page,
+              { backgroundColor: bg },
+              wide && { maxWidth: 1280 },
             ]}
           >
-            <T
-              face="italic"
-              size={wide ? 39 : 31}
-              style={{ letterSpacing: -0.65 }}
+            <StatusBar
+              barStyle={palette.light ? "dark-content" : "light-content"}
+            />
+            <View
+              style={[
+                u.row,
+                { paddingLeft: 17, paddingRight: 6, height: 55 },
+                wide && {
+                  height: 84,
+                  paddingHorizontal: 32,
+                  borderBottomWidth: 1,
+                  borderBottomColor: line,
+                },
+              ]}
             >
-              FLEX
-              <T face="italic" size={wide ? 39 : 31} color={accent}>
-                WARS
-              </T>
-            </T>
-            {wide && navigation}
-            <View style={[u.row, { gap: wide ? 10 : 1 }]}>
-              <View style={[u.row, { marginRight: 7, gap: 5 }]}>
-                <Icon id="coin" color={gold} size={18} />
-                <T color={gold} face="title" size={18}>
-                  {s.gold}
+              <T
+                face="italic"
+                size={wide ? 39 : 31}
+                style={{ letterSpacing: -0.65 }}
+              >
+                FLEX
+                <T face="italic" size={wide ? 39 : 31} color={accent}>
+                  WARS
                 </T>
-              </View>
-              <Action id="log" label="Fight record" go={() => open("Record")} />
-              <Action
-                id="settings"
-                label="Settings"
-                go={() => open("Settings")}
-              />
-            </View>
-          </View>
-          {warnings}
-          <KeyboardAvoidingView
-            style={{ flex: 1 }}
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
-          >
-            <ScrollView
-              key={tab}
-              contentContainerStyle={
-                wide
-                  ? {
-                      flexGrow: 1,
-                      justifyContent: "center",
-                      paddingVertical: 24,
-                      ...(tab === "Record" || tab === "Settings"
-                        ? { width: "100%", alignSelf: "center", maxWidth: 640 }
-                        : {}),
-                    }
-                  : undefined
-              }
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            >
-              {tab === "Create" ? (
-                <Studio s={s} save={save} />
-              ) : tab === "Train" ? (
-                <Train s={s} save={save} />
-              ) : tab === "Record" ? (
-                <Log
-                  s={s}
-                  save={save}
-                  exit={exit}
-                  enter={() => go("Battle")}
-                  play={(m) => {
-                    select(m);
-                    go("Replay");
-                  }}
-                />
-              ) : (
-                <View style={u.pad}>
-                  <Heading title="SETTINGS" kicker={s.guest} close={exit} />
-                  <Label>Appearance</Label>
-                  <View style={u.row}>
-                    {(["Light", "Dark"] as const).map((mode) => (
-                      <Pressable
-                        key={mode}
-                        accessibilityRole="button"
-                        accessibilityState={{
-                          selected: palette.light === (mode === "Light"),
-                        }}
-                        accessibilityLabel={mode + " mode"}
-                        onPress={() =>
-                          save({
-                            ...s,
-                            settings: {
-                              ...s.settings,
-                              light: mode === "Light",
-                            },
-                          })
-                        }
-                        style={[
-                          u.button,
-                          {
-                            flex: 1,
-                            backgroundColor:
-                              palette.light === (mode === "Light")
-                                ? accent
-                                : palette.panel,
-                            borderWidth: 1,
-                            borderColor: line,
-                          },
-                        ]}
-                      >
-                        <T
-                          face="title"
-                          size={19}
-                          color={
-                            palette.light === (mode === "Light")
-                              ? bg
-                              : palette.ink
-                          }
-                        >
-                          {mode}
-                        </T>
-                      </Pressable>
-                    ))}
-                  </View>
-                  {(["fast", "mute", "reduced", "lite"] as const).map(
-                    (k, i) => (
-                      <View key={k} style={[u.row, { minHeight: 50 }]}>
-                        <T size={18}>
-                          {
-                            [
-                              "2× playback",
-                              "Silent mode",
-                              "Reduced motion · skip shots",
-                              "Lightweight graphics",
-                            ][i]
-                          }
-                        </T>
-                        <Switch
-                          accessibilityLabel={k}
-                          trackColor={{ true: accent }}
-                          value={s.settings[k]}
-                          onValueChange={(v) =>
-                            save({ ...s, settings: { ...s.settings, [k]: v } })
-                          }
-                        />
-                      </View>
-                    ),
-                  )}
-                  <BrowserOptions />
-                  <Label>How to play</Label>
-                  <T>
-                    Start with 12 HP. Both moves land together. After three
-                    rounds, higher HP wins. Equal HP is a draw.
+              </T>
+              {wide && navigation}
+              <View style={[u.row, { gap: wide ? 10 : 1 }]}>
+                <View style={[u.row, { marginRight: 7, gap: 5 }]}>
+                  <Icon id="coin" color={gold} size={18} />
+                  <T color={gold} face="title" size={18}>
+                    {s.gold}
                   </T>
-                  <T>
-                    Basic Attack and Skill build 2 energy each. Skill guards 4
-                    damage and needs a round to recover. Fully guard a hit to
-                    return 2 damage once per fight.
-                  </T>
-                  <T>
-                    Spend 4 energy for a 7 damage Ultimate. Finish your first
-                    exhibition to earn the crown, even on a draw or loss.
-                  </T>
-                  {Platform.OS !== "web" && (
-                    <T color={muted}>Local guest · Saved on this device</T>
-                  )}
                 </View>
-              )}
-            </ScrollView>
-          </KeyboardAvoidingView>
-          {!wide && (
-            <View style={{ paddingVertical: 8, paddingHorizontal: 10 }}>
-              {navigation}
+                <Action
+                  id="log"
+                  label="Fight record"
+                  go={() => open("Record")}
+                />
+                <Action
+                  id="settings"
+                  label="Settings"
+                  go={() => open("Settings")}
+                />
+              </View>
             </View>
-          )}
-        </SafeAreaView>
-      </View>
+            {warnings}
+            <KeyboardAvoidingView
+              style={{ flex: 1 }}
+              behavior={Platform.OS === "ios" ? "padding" : undefined}
+            >
+              <ScrollView
+                key={tab}
+                contentContainerStyle={
+                  wide
+                    ? {
+                        flexGrow: 1,
+                        justifyContent: "center",
+                        paddingVertical: 24,
+                        ...(tab === "Record" || tab === "Settings"
+                          ? {
+                              width: "100%",
+                              alignSelf: "center",
+                              maxWidth: 640,
+                            }
+                          : {}),
+                      }
+                    : undefined
+                }
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+              >
+                {tab === "Social" ? (
+                  <Social
+                    s={s}
+                    save={save}
+                    session={session}
+                    set={connect}
+                    enter={() => go("Battle")}
+                  />
+                ) : tab === "Create" ? (
+                  <Studio s={s} save={save} catalog={() => go("Catalog")} />
+                ) : tab === "Train" ? (
+                  <Train s={s} save={save} practice={() => go("Practice")} />
+                ) : tab === "Record" ? (
+                  <Log
+                    s={s}
+                    save={save}
+                    exit={exit}
+                    enter={() => go("Battle")}
+                    play={(m) => {
+                      select(m);
+                      go("Replay");
+                    }}
+                  />
+                ) : (
+                  <View style={u.pad}>
+                    <Heading title="SETTINGS" kicker={s.guest} close={exit} />
+                    <Label>Appearance</Label>
+                    <View style={u.row}>
+                      {(["Light", "Dark"] as const).map((mode) => (
+                        <Pressable
+                          key={mode}
+                          accessibilityRole="button"
+                          accessibilityState={{
+                            selected: palette.light === (mode === "Light"),
+                          }}
+                          accessibilityLabel={mode + " mode"}
+                          onPress={() =>
+                            save({
+                              ...s,
+                              settings: {
+                                ...s.settings,
+                                light: mode === "Light",
+                              },
+                            })
+                          }
+                          style={[
+                            u.button,
+                            {
+                              flex: 1,
+                              backgroundColor:
+                                palette.light === (mode === "Light")
+                                  ? accent
+                                  : palette.panel,
+                              borderWidth: 1,
+                              borderColor: line,
+                            },
+                          ]}
+                        >
+                          <T
+                            face="title"
+                            size={19}
+                            color={
+                              palette.light === (mode === "Light")
+                                ? bg
+                                : palette.ink
+                            }
+                          >
+                            {mode}
+                          </T>
+                        </Pressable>
+                      ))}
+                    </View>
+                    {(["fast", "mute", "reduced", "lite"] as const).map(
+                      (k, i) => (
+                        <View key={k} style={[u.row, { minHeight: 50 }]}>
+                          <T size={18}>
+                            {
+                              [
+                                "2× playback",
+                                "Silent mode",
+                                "Reduced motion · skip shots",
+                                "Lightweight graphics",
+                              ][i]
+                            }
+                          </T>
+                          <Switch
+                            accessibilityLabel={k}
+                            trackColor={{ true: accent }}
+                            value={s.settings[k]}
+                            onValueChange={(v) =>
+                              save({
+                                ...s,
+                                settings: { ...s.settings, [k]: v },
+                              })
+                            }
+                          />
+                        </View>
+                      ),
+                    )}
+                    <BrowserOptions />
+                    <Label>How to play</Label>
+                    <T>
+                      Start with 12 HP. Both moves land together. After three
+                      rounds, higher HP wins. Equal HP is a draw.
+                    </T>
+                    <T>
+                      Basic Attack and Skill build 2 energy each. Skill guards 4
+                      damage and needs a round to recover. Fully guard a hit to
+                      return 2 damage once per fight.
+                    </T>
+                    <T>
+                      Spend 4 energy for a 7 damage Ultimate. Finish your first
+                      exhibition to earn the crown, even on a draw or loss.
+                    </T>
+                    {Platform.OS !== "web" && (
+                      <T color={muted}>Local guest · Saved on this device</T>
+                    )}
+                  </View>
+                )}
+              </ScrollView>
+            </KeyboardAvoidingView>
+            {!wide && (
+              <View style={{ paddingVertical: 8, paddingHorizontal: 10 }}>
+                {navigation}
+              </View>
+            )}
+          </SafeAreaView>
+        </View>
+      </FeedbackProvider>
     </Theme.Provider>
   );
 }

@@ -2,13 +2,21 @@
 
 Run commands from `mobile/`. The complete setup and duel fixtures are in the [README](../README.md). The original GitHub checkout was commit `0a83b01`. Project files outside the clone were preserved.
 
+## Catalog, first visit and Social
+
+[Welcome](welcome-android.png) · [Rematch checkpoint](boost-android.png) · [Catalog](catalog-android.png) · [Battle](animal-android.png) · [Orbit](orbit-android.png) · [Chibi](berry-web.png) · [Mixed outfit](tall-web.png) · [Ultimate](burst-web.png) · [Local friends](friends-web.png)
+
+The new test APK has SHA-256 `E14BB6A957A12A5E66606ECC659B9EFE83D068403C18023C24D808C895C0A09C`. The two-architecture build passed Android v2 signature verification. The API 36 x86_64 emulator ran in airplane mode with Wi-Fi off at 720 × 1600 and 280 dpi. The emulator’s System UI stalled during startup. After restarting that component the game ran the assisted trivia route. The rematch reopened after force-stop with 30 XP and 6 power. The catalog showed 15 gold. Equipping Moon Mallow changed the next exhibition and a swipe moved the camera around both fighters. The [Ultimate](ultimate-cat-android.png) led to a [2–0 win and one crown](cat-win-android.png).
+
+TypeScript and ESLint passed. Jest passed 14 tests in four suites. All four scripts in `npm run test:web` passed in isolated Chrome profiles, including a restart before the tutorial rematch, trying on a locked collection, buying with earned gold, removing and mixing parts, all body selectors, orbit, rematch and power practice. The offline test now checks eight bundled WAVs and three fonts. Two test accounts in an in-memory SQLite directory exercised login, exact username and UID search, request acceptance, sharing a defense, playing a friend and removal. No external login, cloud, or contact graph was used. Expo exported the iOS bundle. Real phones and speaker output remain untested. Earlier evidence below applies to the indicated builds.
+
 ## Full-screen battle and daylight update
 
 [Light on Android](hud-android.png) · [Menu](menu-android.png) · [Charge and cooldown](hud-round-android.png) · [Victory](hud-win-android.png) · [Cold restart](hud-return-android.png) · [Dark rematch](hud-night-return-android.png) · [Train](hud-train-android.png) · [Create](hud-create-android.png)
 
 [Light on web](light-battle-web.png) · [Dark on web](battle-web.png) · [Landscape](landscape-web.png) · [Menu](menu-web.png) · [Desktop](desktop-battle.png) · [Tablet](tablet.png)
 
-The latest development-signed APK in `builds/FlexWars-0.1.0.apk` has SHA-256 `8EA024BCBF49897FB71E6DD46AF9D9BAEB78DCD36BDE30C46854B3F0A720A7A9`. The dual-ABI Gradle build and v2 signature check passed. The API 36 emulator below reported a System UI stall during startup. For the completed run the disposable emulator used a 720 × 1600 display at 280 dpi and the system UI restarted. With airplane mode on and Wi-Fi off, the installed bundle opened in light mode. The menu opened and resumed play. Skill, Basic Attack and Ultimate produced a 2–0 victory and the first crown. After a force-stop and cold start, the UI dump matched the saved result and recap. Rematch, switching to Dark via the menu, opening Train and Create and a second cold start preserved Dark.
+The earlier daylight development APK in `builds/FlexWars-0.1.0.apk` has SHA-256 `8EA024BCBF49897FB71E6DD46AF9D9BAEB78DCD36BDE30C46854B3F0A720A7A9`. The dual-ABI Gradle build and v2 signature check passed. The API 36 emulator below reported a System UI stall during startup. For the completed run the disposable emulator used a 720 × 1600 display at 280 dpi and the system UI restarted. With airplane mode on and Wi-Fi off, the installed bundle opened in light mode. The menu opened and resumed play. Skill, Basic Attack and Ultimate produced a 2–0 victory and the first crown. After a force-stop and cold start, the UI dump matched the saved result and recap. Rematch, switching to Dark via the menu, opening Train and Create and a second cold start preserved Dark.
 
 The browser checks verified the full canvas and visible move and menu targets at 390 × 844, 360 × 640 and 812 × 375. Chrome completed both gameplay and offline suites with the new screens. TypeScript, ESLint and all 11 Jest checks passed. Expo exported the iOS bundle. No iOS runtime was available. The local preview served the current JavaScript bundle. The server listen arguments for the separate PC and LAN ports were checked with a stub. No LAN server was started in that check.
 

@@ -1,5 +1,6 @@
+import { Pressable } from "./feedback";
 import React from "react";
-import { View, Pressable, StyleSheet } from "react-native";
+import { View, StyleSheet } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { kit, legal, Move, moves, Stats } from "../game/duel";
 import { T, Icon, useTheme } from "./ui";

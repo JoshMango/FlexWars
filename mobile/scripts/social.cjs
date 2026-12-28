@@ -1,0 +1,145 @@
+const { DatabaseSync } = require("node:sqlite");
+const { randomBytes, scrypt, timingSafeEqual } = require("node:crypto");
+const { promisify } = require("node:util");
+const derive = promisify(scrypt);
+const key = () => randomBytes(32).toString("hex");
+// For the loopback development server. No sharing on the plain HTTP LAN preview.
+function directory(file) {
+  const db = new DatabaseSync(file);
+  db.exec(`
+ CREATE TABLE IF NOT EXISTS players(id TEXT PRIMARY KEY,name TEXT COLLATE NOCASE UNIQUE NOT NULL,salt TEXT,secret BLOB,card TEXT);
+ CREATE TABLE IF NOT EXISTS links(a TEXT,b TEXT,sender TEXT,accepted INTEGER,PRIMARY KEY(a,b));
+ `);
+  const sessions = new Map(),
+    recent = [];
+  const find = db.prepare("SELECT id,name FROM players WHERE id=? OR name=?");
+  const profile = db.prepare("SELECT id,name FROM players WHERE id=?");
+  const connections = db.prepare(
+    "SELECT p.id,p.name,CASE WHEN accepted THEN 'friend' WHEN sender=? THEN 'sent' ELSE 'incoming' END AS status,CASE WHEN accepted THEN p.card ELSE null END AS card FROM links JOIN players p ON p.id=CASE WHEN a=? THEN b ELSE a END WHERE a=? OR b=?",
+  );
+  async function handle(req, res) {
+    const send = (code, data) => {
+      res.writeHead(code, {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+      });
+      res.end(JSON.stringify(data));
+    };
+    const fail = (message, status = 400) => send(status, { message });
+    if (
+      req.method !== "POST" ||
+      req.headers["content-type"] !== "application/json" ||
+      !/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.host) ||
+      (req.headers.origin &&
+        req.headers.origin !== "http://" + req.headers.host)
+    )
+      return fail("Local access only", 403);
+    try {
+      let raw = "";
+      for await (const data of req) {
+        raw += data;
+        if (raw.length > 5000) return fail("Too long");
+      }
+      const {
+        action,
+        name,
+        password,
+        query = "",
+        target,
+        card,
+      } = JSON.parse(raw);
+      const now = Date.now();
+      for (const [k, v] of sessions) if (v.until < now) sessions.delete(k);
+      let token = req.headers.authorization?.replace(/^Bearer /, "");
+      let id = sessions.get(token)?.id;
+      if (action === "join" || action === "login") {
+        while (recent.length && recent[0] < now - 60000) recent.shift();
+        if (recent.length >= 10) return fail("Try again in a minute", 429);
+        recent.push(now);
+        if (
+          typeof name !== "string" ||
+          !/^[a-zA-Z][a-zA-Z0-9_]{2,19}$/.test(name) ||
+          typeof password !== "string" ||
+          password.length < 12 ||
+          password.length > 128
+        )
+          return fail(
+            "Use 3–20 letters, digits or _ starting with a letter and a 12–128 character password.",
+          );
+        const row = db.prepare("SELECT * FROM players WHERE name=?").get(name);
+        const salt = row?.salt ?? key();
+        const secret = await derive(password, salt, 64, {
+          N: 131072,
+          r: 8,
+          p: 1,
+          maxmem: 192 * 1024 * 1024,
+        });
+        if (action === "join") {
+          id = randomBytes(6).toString("hex").toUpperCase();
+          if (
+            !db
+              .prepare(
+                "INSERT OR IGNORE INTO players(id,name,salt,secret) VALUES(?,?,?,?)",
+              )
+              .run(id, name, salt, secret).changes
+          )
+            return fail("That name is taken");
+        } else {
+          if (!row || !timingSafeEqual(row.secret, secret))
+            return fail("Check your username and password", 401);
+          id = row.id;
+        }
+        token = key();
+        sessions.set(token, { id, until: now + 3600000 });
+      }
+      if (!id) return fail("Sign in again", 401);
+      if (action === "logout") {
+        sessions.delete(token);
+        return send(200, {});
+      }
+      if (action === "share") {
+        if (
+          typeof card !== "string" ||
+          card.length > 1600 ||
+          !card.startsWith("FW1-")
+        )
+          return fail("Invalid defense");
+        db.prepare("UPDATE players SET card=? WHERE id=?").run(card, id);
+      }
+      if (["add", "accept", "remove"].includes(action)) {
+        if (target === id || typeof target !== "string" || !profile.get(target))
+          return fail("Unknown player");
+        const [a, b] = [id, target].sort();
+        if (action === "add")
+          db.prepare("INSERT OR IGNORE INTO links VALUES(?,?,?,0)").run(
+            a,
+            b,
+            id,
+          );
+        if (action === "accept")
+          db.prepare(
+            "UPDATE links SET accepted=1 WHERE a=? AND b=? AND sender=?",
+          ).run(a, b, target);
+        if (action === "remove")
+          db.prepare("DELETE FROM links WHERE a=? AND b=?").run(a, b);
+      }
+      const me = profile.get(id);
+      const found =
+        action === "search" && typeof query === "string"
+          ? find.get(query.toUpperCase(), query)
+          : null;
+      send(200, {
+        ...me,
+        token,
+        shared: !!db.prepare("SELECT card FROM players WHERE id=?").get(id)
+          .card,
+        people: connections.all(id, id, id, id),
+        found: found?.id === id ? null : found,
+      });
+    } catch {
+      fail("Unable to process request");
+    }
+  }
+  return { handle, close: () => db.close() };
+}
+module.exports = { directory };

@@ -13,7 +13,7 @@ const types = {
   ".wav": "audio/wav",
   ".txt": "text/plain",
 };
-function createServer() {
+function createServer(accounts) {
   if (!fs.existsSync(path.join(dir, "sw.js")))
     throw Error("Run npm run build:web first.");
   const files = new Map(
@@ -23,6 +23,7 @@ function createServer() {
       .map((f) => ["/" + f.split(path.sep).join("/"), path.join(dir, f)]),
   );
   return http.createServer((req, res) => {
+    if (accounts && req.url === "/social") return accounts.handle(req, res);
     let name;
     try {
       name = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
@@ -50,7 +51,15 @@ function createServer() {
 if (require.main === module) {
   const lan = process.argv.includes("--lan");
   const port = Number(process.env.PORT || (lan ? 4188 : 4187));
-  createServer().listen(port, lan ? "0.0.0.0" : "127.0.0.1", () => {
+  let accounts;
+  if (!lan) {
+    const folder = path.resolve(__dirname, "../../.cache");
+    fs.mkdirSync(folder, { recursive: true });
+    accounts = require("./social.cjs").directory(
+      path.join(folder, "friends.sqlite"),
+    );
+  }
+  createServer(accounts).listen(port, lan ? "0.0.0.0" : "127.0.0.1", () => {
     console.log("FlexWars   http://127.0.0.1:" + port);
     if (lan)
       for (const net of Object.values(os.networkInterfaces()).flat()) {

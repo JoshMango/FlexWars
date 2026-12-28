@@ -1,3 +1,5 @@
+import { Pressable } from "./feedback";
+import { OrbitPad, useOrbit } from "../arena/Orbit";
 import React from "react";
 import { useWide } from "./browser";
 import { ShareCode } from "./ShareCode";
@@ -5,7 +7,6 @@ import { returnCode } from "../game/returns";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   View,
-  Pressable,
   useWindowDimensions,
   Modal,
   ScrollView,
@@ -36,7 +37,7 @@ export function Battle({
   exit: () => void;
   studio: () => void;
   navigation: React.ReactNode;
-  open: (route: "Record" | "Settings") => void;
+  open: (route: "Record" | "Settings" | "Social") => void;
   warnings: React.ReactNode;
 }) {
   const { u, muted, ink, bg, panel, accent, gold, pink, reward, light } =
@@ -64,6 +65,7 @@ export function Battle({
   }
 
   const wide = useWide();
+  const orbit = useOrbit();
   const [menu, toggle] = React.useState(false);
   const space = height - top - bottom;
   const compact = space < 720,
@@ -95,6 +97,7 @@ export function Battle({
     >
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         <Arena
+          orbit={orbit.view}
           height={sceneHeight}
           light={light}
           fighters={[m.player, enemy]}
@@ -431,6 +434,7 @@ export function Battle({
           </View>
         ) : (
           <View style={{ flex: 1, justifyContent: "flex-end" }}>
+            {!lite && <OrbitPad orbit={orbit} />}
             {!short && (
               <View
                 style={{
@@ -524,6 +528,17 @@ export function Battle({
                 <Icon id="next" color={muted} />
               </Pressable>
             ))}
+            {!short && (
+              <Button
+                title="Social · Find friends"
+                icon="Social"
+                color={panel}
+                onPress={() => {
+                  toggle(false);
+                  open("Social");
+                }}
+              />
+            )}
             {short && navigation}
             <Button title="Resume" onPress={() => toggle(false)} />
           </View>

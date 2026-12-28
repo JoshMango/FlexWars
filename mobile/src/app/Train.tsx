@@ -1,11 +1,16 @@
+import { Pressable } from "./feedback";
 import { useWide } from "./browser";
 import React, { useState, useEffect } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 import { nextTask, submit, train } from "../data/profile";
 import { Screen } from "./Battle";
 import { Button, Heading, Icon, Label, T, useTheme } from "./ui";
-export function Train({ s, save }: Screen) {
+export function Train({
+  s,
+  save,
+  practice,
+}: Screen & { practice: () => void }) {
   const { u, aqua, bg, gold, accent, line, muted, panel, pink, ink } =
     useTheme();
   const wide = useWide();
@@ -113,6 +118,7 @@ export function Train({ s, save }: Screen) {
             );
           })}
         </View>
+        <Button title="Power practice" icon="Battle" onPress={practice} />
         {s.receipts.length > 0 && (
           <Label>Set history · {s.receipts.length}</Label>
         )}

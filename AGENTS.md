@@ -13,4 +13,7 @@ Build the Android game in `mobile/` with Expo, React Native and strict TypeScrip
 9. Push each completed commit to the requested GitHub repository. Check the remote branch before pushing, avoid force pushes, and keep build outputs and local credentials out of Git.
 10. Keep Android and web on one game implementation. Run `npm run build:web` then `npm run test:web` for browser changes. Verify the phone layout, wide layout, offline reopen and portable file. Keep LAN access opt-in and public deployment separate.
 
+11. Keep new cosmetics original or based on supplied source assets. Keep collection IDs stable, test all body presets and never charge for a preview. Retain the skippable tour and isolate practice power from exhibition and friend battles.
+12. Keep test accounts on loopback. No credential entry on plain HTTP LAN previews. Verify that only accepted friends can access a shared snapshot. External sign-in, contact imports and publication require separate integration and authorization.
+
 The root workspace briefs remain available outside this clone. Keep these repository instructions, the README and SKILLS in sync with the application.

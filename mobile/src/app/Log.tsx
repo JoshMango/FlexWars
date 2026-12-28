@@ -1,5 +1,6 @@
+import { Pressable } from "./feedback";
 import React, { useState } from "react";
-import { View, TextInput, Pressable } from "react-native";
+import { View, TextInput } from "react-native";
 import { ShareCode } from "./ShareCode";
 import { readReturn, receive, saveDefense } from "../game/returns";
 import { Screen } from "./Battle";
