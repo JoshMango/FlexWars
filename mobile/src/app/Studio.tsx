@@ -29,7 +29,7 @@ export function Studio({ s, save }: Screen) {
   const [staticPreview, preview] = useState(false);
   function palette(kind: "coat" | "color", list: string[]) {
     return (
-      <View style={u.row}>
+      <View style={[u.row, { justifyContent: "space-evenly" }]}>
         {list.map((c, i) => (
           <Pressable
             key={c}
@@ -38,9 +38,9 @@ export function Studio({ s, save }: Screen) {
             onPress={() => patch({ [kind]: i })}
             style={{
               height: 44,
-              flex: 1,
+              width: 44,
               backgroundColor: c,
-              borderRadius: 13,
+              borderRadius: 22,
               borderWidth: f[kind] === i ? 3 : 0,
               borderColor: ink,
               alignItems: "center",
@@ -75,6 +75,7 @@ export function Studio({ s, save }: Screen) {
         >
           <Arena
             height={wide ? 400 : 232}
+            light={light}
             studio
             fighters={[f, rival]}
             shot={shot}

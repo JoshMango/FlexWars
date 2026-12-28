@@ -6,7 +6,7 @@ Use Node 22, npm, Expo SDK 56, React 19 and React Native 0.85. The native toolch
 
 ## Web setup
 
-The same `App.tsx` uses platform adapters for Fiber, storage and browser integration. `src/app/browser.web.tsx` handles the install prompt, browser theme color, offline readiness and a warning for blocked storage. At 900 CSS pixels the navigation moves up and the battle and studio use two columns. Keep touch targets and the original controls on narrower screens.
+The same `App.tsx` uses platform adapters for Fiber, storage and browser integration. `src/app/browser.web.tsx` handles the install prompt, browser theme color, offline readiness and a warning for blocked storage. At 900 CSS pixels, navigation moves up and the studio uses two columns. Battle renders outside the page scroll view. Keep the arena full bleed, use safe insets for the controls and keep the recap scrollable. Check very short landscape windows with the tabs inside the menu.
 
 Use `npm run build:web` after source changes. The packer takes the Expo export and emits a manifest, icons and a revisioned worker that only serves files on its asset list. It handles audio range requests from the full cached WAVs and retires previous versions on activation. A second output in `builds/FlexWars.html` embeds the same bundle and its seven audio/font assets. The packer checks the expected asset paths and fails if the Expo export format changes. Regenerate icons after changing `web/pip.svg` with `node scripts/icons.cjs`.
 
@@ -26,7 +26,7 @@ Run `npm run test:web` from `mobile`. The gameplay suite isolates requests from 
 
 ## Appearance
 
-`src/app/ui.tsx` builds the two theme palettes once. Use `useTheme()` to read the active colors and themed styles. The root provider reads `settings.light` from the local guest. Older saves without that property default to dark. Studio text edits merge into the latest saved fighter so rapid native keystrokes are preserved. Repeat the force-stop check with `scripts/phone-check.ps1` on the documented disposable emulator.
+`src/app/ui.tsx` builds the two theme palettes once. Use `useTheme()` to read the active colors and themed styles. The root provider reads `settings.light` from the local guest. New guests and older saves without that property default to light. An explicit false stays dark. The backdrop and floor change with the theme. Fighter recipes remain the same. Studio text edits merge into the latest saved fighter so rapid native keystrokes are preserved. Use the emulator helper to repeat the force-stop check and verify the current layout before using any recorded tap coordinates.
 
 ## Fighter workshop and ability catalog
 

@@ -1,3 +1,4 @@
+import { Daybreak } from "./Daybreak";
 import React, { useMemo, useEffect, useState } from "react";
 import { View, StyleSheet } from "react-native";
 import Svg, {
@@ -28,10 +29,11 @@ type Scene = {
   fighters: Pair<Fighter>;
   shot?: Shot;
   studio?: boolean;
+  light?: boolean;
   reduced: boolean;
   result?: string | null;
 };
-function Sky() {
+function Sky({ aspect }: { aspect: number }) {
   return (
     <Svg
       style={StyleSheet.absoluteFill}
@@ -57,27 +59,31 @@ function Sky() {
         </RadialGradient>
       </Defs>
       <Rect width="400" height="310" fill="url(#sky)" />
-      <Circle cx="200" cy="139" r="145" fill="url(#halo)" />
-      {Array.from({ length: 48 }, (_, j) => (
-        <Circle
-          key={j}
-          cx={(j * 137) % 400}
-          cy={(j * j * 31) % 142}
-          r={j % 3 === 0 ? 1 : 0.55}
-          fill="#faddff"
-        />
-      ))}
-      <Circle cx="200" cy="137" r="61" fill="url(#sun)" />
-      {[0, 1, 2, 3].map((j) => (
-        <Rect
-          key={j}
-          x="136"
-          y={151 + j * 10}
-          width="128"
-          height={1 + j * 1.65}
-          fill="#f78080"
-        />
-      ))}
+      <G
+        transform={`translate(200 0) scale(${400 / 310 / aspect} 1) translate(-200 0)`}
+      >
+        <Circle cx="200" cy="139" r="145" fill="url(#halo)" />
+        {Array.from({ length: 48 }, (_, j) => (
+          <Circle
+            key={j}
+            cx={(j * 137) % 400}
+            cy={(j * j * 31) % 142}
+            r={j % 3 === 0 ? 1 : 0.55}
+            fill="#faddff"
+          />
+        ))}
+        <Circle cx="200" cy="137" r="61" fill="url(#sun)" />
+        {[0, 1, 2, 3].map((j) => (
+          <Rect
+            key={j}
+            x="136"
+            y={151 + j * 10}
+            width="128"
+            height={1 + j * 1.65}
+            fill="#f78080"
+          />
+        ))}
+      </G>
       <Path
         fill="#ffb191"
         opacity=".6"
@@ -119,10 +125,16 @@ function Sky() {
     </Svg>
   );
 }
-function stage() {
+function stage(light?: boolean) {
   const root = new T.Group(),
     s = sculpt(root, true);
-  s.part(new T.CylinderGeometry(4.8, 5, 0.38, 48), "#30284c", 0, -0.201, 0);
+  s.part(
+    new T.CylinderGeometry(4.8, 5, 0.38, 48),
+    light ? "#87cebc" : "#30284c",
+    0,
+    -0.201,
+    0,
+  );
   for (const [r, c, w] of [
     [4.59, "#cf6eff", 0.06],
     [4.36, "#695287", 0.02],
@@ -131,11 +143,22 @@ function stage() {
     [0.72, "#79588c", 0.027],
     [0.51, "#79588c", 0.027],
   ] as const)
-    s.part(new T.TorusGeometry(r, w, 4, 64), c, 0, 0, 0, 1, 1, 1, 0, pi / 2);
+    s.part(
+      new T.TorusGeometry(r, w, 4, 64),
+      light ? (r === 4.36 || r === 3.47 ? "#54b6a5" : "#eaffdf") : c,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      0,
+      pi / 2,
+    );
   for (let i = 0; i < 32; i++) {
     const t = (i * pi) / 16;
     s.box(
-      i % 4 ? "#584174" : "#ff99c2",
+      light ? (i % 4 ? "#65b6ad" : "#f8fff2") : i % 4 ? "#584174" : "#ff99c2",
       Math.sin(t) * 3.89,
       0.003,
       Math.cos(t) * 3.89,
@@ -151,18 +174,13 @@ function stage() {
   return root;
 }
 const pi = Math.PI;
-function useRig({
-  body,
-  version,
-  coat,
-  crown,
-  shades,
-  effect,
-  color,
-}: Fighter) {
+function useRig(
+  { body, version, coat, crown, shades, effect, color }: Fighter,
+  light?: boolean,
+) {
   const rig = useMemo(
-    () => build({ body, version, coat, crown, shades, effect, color }),
-    [body, version, coat, crown, shades, effect, color],
+    () => build({ body, version, coat, crown, shades, effect, color }, light),
+    [body, version, coat, crown, shades, effect, color, light],
   );
   useDispose(rig.root);
   return rig;
@@ -179,10 +197,17 @@ function useDispose(root: T.Group) {
     [root],
   );
 }
-function World({ fighters: [a, b], shot, studio, reduced, result }: Scene) {
-  const left = useRig(a),
-    right = useRig(b);
-  const platform = useMemo(() => stage(), []);
+function World({
+  fighters: [a, b],
+  shot,
+  studio,
+  reduced,
+  result,
+  light,
+}: Scene) {
+  const left = useRig(a, light),
+    right = useRig(b, light);
+  const platform = useMemo(() => stage(light), [light]);
   useDispose(platform);
   useFrame(({ camera, clock, size }) => {
     const time = reduced ? 0 : clock.elapsedTime;
@@ -191,21 +216,38 @@ function World({ fighters: [a, b], shot, studio, reduced, result }: Scene) {
       : 0;
     const focus = Math.min(1, t * 6, Math.max(0, (0.73 - t) * 7));
     const impact = Math.max(0, 1 - Math.abs(t - 0.74) * 6);
+
+    const ratio = size.width / size.height;
+    const spread = Math.min(2.05, Math.max(1.45, ratio * 1.25));
     const lunge =
-      shot?.move === "basic" ? Math.pow(Math.sin(t * pi), 3) * 1.46 : 0;
-    const x = studio ? 0 : (shot?.actor === 1 ? 1 : -1) * (1.47 - lunge);
+      shot?.move === "basic" ? Math.pow(Math.sin(t * pi), 3) * spread : 0;
+    const x = studio ? 0 : (shot?.actor === 1 ? 1 : -1) * (spread - lunge);
     const cam = camera as T.PerspectiveCamera;
-    const h = studio ? 3.45 : Math.max(4.37, (6.03 * size.height) / size.width);
+    const h = studio
+      ? 3.45
+      : Math.max(
+          size.height < 500 ? 8.7 : size.height < 820 ? 7.15 : 6.15,
+          5.85 / ratio,
+          result ? 11.8 : 0,
+        );
+    const zoom = studio ? 0.24 : h - Math.max(4.8, 3.3 / ratio);
     const center =
-      (studio ? 1.35 : 1.5) + focus * (shot?.move === "ultimate" ? 0.51 : 0.1);
-    cam.fov =
-      (2 *
-        Math.atan(
-          (h - focus * (studio ? 0.24 : Math.min(1.05, h - 3.93))) / 17,
-        ) *
-        180) /
-      pi;
-    cam.updateProjectionMatrix();
+      (studio ? 1.35 : 1.42 - Math.max(0, h - 7) * 0.035) +
+      focus * (shot?.move === "ultimate" ? 0.51 : 0.1);
+    cam.fov = (2 * Math.atan((h - focus * zoom) / 17) * 180) / pi;
+
+    // Leave the lower half of the screen free for the recap without moving either rig.
+    if (result)
+      cam.setViewOffset(
+        size.width,
+        size.height,
+        0,
+        size.height * 0.18,
+        size.width,
+        size.height,
+      );
+    else if (cam.view?.enabled) cam.clearViewOffset();
+    else cam.updateProjectionMatrix();
     cam.position.set(
       focus * x + impact * 0.066,
       center + 1.87 - 0.98 * focus,
@@ -220,7 +262,7 @@ function World({ fighters: [a, b], shot, studio, reduced, result }: Scene) {
       const move = active ? shot.move : undefined;
       rig.root.position.x = studio
         ? 0
-        : side * (-1.47 + (dead ? 1.19 : 0) + (active ? lunge : 0));
+        : side * (-spread + (dead ? 1.19 : 0) + (active ? lunge : 0));
       rig.root.position.z = active ? focus * 0.48 : 0;
       rig.pose(
         time,
@@ -250,21 +292,24 @@ function World({ fighters: [a, b], shot, studio, reduced, result }: Scene) {
     </>
   );
 }
-function Lite({ fighters, studio, shot }: Scene) {
+function Lite({ fighters, studio, shot, light, result }: Scene) {
   return (
     <Svg
       style={StyleSheet.absoluteFill}
       width="100%"
       height="100%"
-      viewBox="0 0 400 300"
+      viewBox={
+        studio ? "0 0 400 300" : result ? "-55 -105 510 650" : "0 -80 400 460"
+      }
+      preserveAspectRatio={result ? "xMidYMin meet" : "xMidYMid meet"}
     >
       <Ellipse
         cx="200"
         cy="288"
         rx="280"
         ry="72"
-        stroke="#d285ff"
-        fill="#30284c"
+        stroke={light ? "#efffff" : "#d285ff"}
+        fill={light ? "#87cebc" : "#30284c"}
       />
       {fighters.map((f, i) =>
         studio && i ? null : (
@@ -278,7 +323,7 @@ function Lite({ fighters, studio, shot }: Scene) {
               ")"
             }
           >
-            <Ellipse rx="67" ry="12" fill="#19142c" />
+            <Ellipse rx="67" ry="12" fill={light ? "#569b96" : "#19142c"} />
             {f.body === "pear" ? (
               <>
                 <Path fill={coats[f.coat]} d="M-51 -7L-36 -84H36L51 -7Z" />
@@ -352,11 +397,17 @@ class Safety extends React.Component<{
   }
 }
 export function Arena(props: Scene & { height: number; lite: boolean }) {
+  const [aspect, resize] = useState(1);
   const [failed, set] = useState(false);
   const fallback = <Lite {...props} />;
   return (
-    <View style={{ height: props.height, overflow: "hidden" }}>
-      <Sky />
+    <View
+      onLayout={({ nativeEvent: { layout } }) =>
+        resize(layout.width / Math.max(1, layout.height))
+      }
+      style={{ height: props.height, overflow: "hidden" }}
+    >
+      {props.light ? <Daybreak aspect={aspect} /> : <Sky aspect={aspect} />}
       {props.lite || failed ? (
         fallback
       ) : (

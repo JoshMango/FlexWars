@@ -39,6 +39,7 @@ async function run() {
       { timeout: 12000 },
     );
     await page.getByLabel("Skill", { exact: true }).waitFor();
+    assert.equal((await state()).settings.light, true);
     await snap("desktop-battle");
     const session = await context.newCDPSession(page);
     const manifest = await session.send("Page.getAppManifest");

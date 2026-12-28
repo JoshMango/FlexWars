@@ -15,4 +15,4 @@ Set-GameText 'Kiwi'
 Invoke-GameSteps 'swipe=543,1866,538,854,500' wait=600 'tap=460,1525' wait=500
 Set-GameText 'Monsoon'
 Invoke-GameSteps 'swipe=501,612,546,2032,430' wait=600 'tap=815,1158' wait=380 shot=ultimate wait=2000 stop start wait=1200 'tap=900,2248' wait=1200 shot=create list assert=Kiwi assert=Monsoon
-Invoke-GameSteps 'tap=540,2230' wait=1000 click=Rematch wait=1000 shot=rematch list assert=KIWI
+Invoke-GameSteps 'tap=540,2230' wait=1000 click=Rematch wait=1000 shot=rematch list assert=Kiwi

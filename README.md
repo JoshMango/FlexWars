@@ -4,9 +4,11 @@
 
 The playable local prototype lives in [mobile](mobile). See [engineering notes](SKILLS.md), [development instructions](AGENTS.md) and [verification](evidence/README.md). No registration, API keys, paid models or hosted services are needed to play.
 
+[Android battle](evidence/hud-android.png) · [Desktop battle](evidence/desktop-battle.png) · [Menu](evidence/menu-web.png) · [Victory](evidence/hud-win-android.png)
+
 ## Play in a browser
 
-The browser and Android editions share the Expo game, 3D fighters, combat resolver, training sets, equipment, replay inbox, light and dark appearances, and sound effects. On a wide screen the navigation moves to the top and the arena sits beside the controls. Phone-sized windows keep the original stacked layout.
+The browser and Android editions share the Expo game, 3D fighters, combat resolver, training sets, equipment, replay inbox, light and dark appearances, and sound effects. Battle fills the viewport. Health, energy and the opponent’s intent sit above the fighters. Tap a circular move below them to act. The floating tabs move to the top on wide screens. Very short landscape windows put them in the menu.
 
 From a fresh checkout, use Node 22 and run the following commands. No Android SDK is needed for the web build.
 
@@ -17,10 +19,10 @@ npm run build:web
 npm run serve:web
 ```
 
-Open [FlexWars locally](http://127.0.0.1:4187/) on this computer. In Settings, wait for **Ready for offline play**. Use **Install FlexWars** if your browser offers it. The browser stores your progress locally. Close all tabs for this site and reopen it to pick up a newly installed update.
+Open [FlexWars locally](http://127.0.0.1:4187/) on this computer. Open ☰ → Settings and wait for **Ready for offline play**. Use **Install FlexWars** if your browser offers it. The browser stores your progress locally. Close all tabs for this site and reopen it to pick up a newly installed update.
 
 - **Standalone file** — Open `builds/FlexWars.html` in a desktop browser. This copy embeds the game, fonts and effects. It works without the server. A browser may restrict saving from local files. Keep the file at the same path when updating.
-- **Phone on the same Wi-Fi** — In the project root double-click `Play on phone.cmd` on Windows, or run `npm run serve:web -- --lan` in `mobile`. Open the printed network URL on your phone. Only use a trusted network. Anyone able to reach that port can play the exported game. Keep the server running for this mode and stop it with Ctrl+C. A plain HTTP network address is for testing. Use a secure origin for installable offline play.
+- **Phone on the same Wi-Fi** — In the project root double-click `Play on phone.cmd` on Windows, or run `npm run serve:web -- --lan` in `mobile`. Open the printed network URL on your phone. LAN mode uses port 4188 so the PC preview can stay open on 4187. Only use a trusted network. Anyone able to reach that port can play the exported game. Keep the server running for this mode and stop it with Ctrl+C. A plain HTTP network address is for testing. Use a secure origin for installable offline play.
 - **Restart on Windows** — Double-click `Play on PC.cmd` after building. The program prints the local address. Use the same browser, address and port to return to the same guest. Browser profiles, the portable file, LAN addresses and the installed Android app have independent saves.
 
 The exported site lives in `mobile/dist` and expects a dedicated web origin at its root. The local server exposes only the web output. No public site is deployed. Both outputs are generated locally and excluded from Git.
@@ -54,9 +56,9 @@ On macOS with Xcode use `npm run ios`. For a browser development session with li
 - **Battle** opens on the exhibition. Read the incoming attack. Try Skill, Basic Attack, Ultimate. Watch the two front shots, tap 2× or skip. The first completed exhibition awards one wearable crown regardless of outcome.
 - **Train** offers three tasks per set. Quick includes trivia, arithmetic and an explicit number rule, each with 20 seconds. Chill asks for the odd tile. Memory lets you study and hide a code. Correct answers earn 10 XP and 5 gold each on completion. A perfect set gives 30 XP and 15 gold.
 - **Create** changes the name, coat, crown, shades, Ultimate name, effect and color. Solar shades cost 15 in-game gold once. Preview is cosmetic. A match already in progress keeps its starting build. Tap Rematch after customizing.
-- **Fight record** uses the clock icon. Open past results and replays, check achievements, choose three defense moves and save a snapshot. Share its FW1 code through the device share sheet. A friend can paste it in Fight record to challenge the saved defense offline.
+- **Fight record** is in the top-right ☰ menu in Battle and under the clock icon in Train and Create. Open past results and replays, check achievements, choose three defense moves and save a snapshot. Share its FW1 code through the device share sheet. A friend can paste it in Fight record to challenge the saved defense offline.
 - **Defense inbox** lets you see how a friend played against your fighter. After a challenge, the challenger can share the FR1 result code under the recap. Paste it into Fight record, tap Save defense replay and open it from the inbox. The defending fighter appears on the left. The app keeps the last 10 distinct defense snapshots and up to 20 imported replays. The same builds and moves produce one inbox entry. Codes are unverified, and imported replays cannot change rewards or win counts.
-- **Settings → Appearance** lets you choose Light or Dark. Dark is the initial theme. The guest save remembers your selection across restarts. Both themes preserve the same arena and fighter colors. Settings also includes a rules guide, 2× playback, silent mode, reduced motion and lightweight vector graphics.
+- **☰ → Settings → Appearance** opens the theme controls from Battle. New guests start with a daylight arena and light menus. Dark mode changes the backdrop to sunset. Saved preferences and fighter colors survive restarts. Settings also includes a rules guide, 2× playback, silent mode, reduced motion and lightweight vector graphics.
 
 ## Combat
 

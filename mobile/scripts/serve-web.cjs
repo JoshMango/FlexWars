@@ -49,7 +49,7 @@ function createServer() {
 }
 if (require.main === module) {
   const lan = process.argv.includes("--lan");
-  const port = Number(process.env.PORT || 4187);
+  const port = Number(process.env.PORT || (lan ? 4188 : 4187));
   createServer().listen(port, lan ? "0.0.0.0" : "127.0.0.1", () => {
     console.log("FlexWars   http://127.0.0.1:" + port);
     if (lan)

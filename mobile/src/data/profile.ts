@@ -58,7 +58,7 @@ export function fresh(): Save {
     matches: [],
     battle: null,
     settings: {
-      light: false,
+      light: true,
       fast: false,
       reduced: false,
       mute: false,

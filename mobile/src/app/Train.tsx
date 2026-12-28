@@ -1,12 +1,12 @@
 import { useWide } from "./browser";
 import React, { useState, useEffect } from "react";
 import { Pressable, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
+
 import { nextTask, submit, train } from "../data/profile";
 import { Screen } from "./Battle";
 import { Button, Heading, Icon, Label, T, useTheme } from "./ui";
 export function Train({ s, save }: Screen) {
-  const { u, aqua, bg, gold, accent, line, muted, panel, pink, ink, training } =
+  const { u, aqua, bg, gold, accent, line, muted, panel, pink, ink } =
     useTheme();
   const wide = useWide();
   const t = s.train;
@@ -22,7 +22,9 @@ export function Train({ s, save }: Screen) {
   }, [s, t, save]);
   if (!t)
     return (
-      <View style={[u.pad, wide && { marginHorizontal: 40, gap: 20 }]}>
+      <View
+        style={[u.pad, wide && { width: 680, alignSelf: "center", gap: 20 }]}
+      >
         <Heading
           title="TRAINING"
           kicker={
@@ -40,13 +42,13 @@ export function Train({ s, save }: Screen) {
           />
         </View>
         <T color={muted}>
-          Three tasks per set. Each correct answer earns 10 XP and 5 gold when
-          you finish.
+          Three tasks per set. Earn 10 XP and 5 gold per correct answer.
         </T>
         <View
           style={{
-            flexDirection: wide ? "row" : "column",
-            gap: wide ? 22 : 14,
+            backgroundColor: panel,
+            borderRadius: 24,
+            paddingHorizontal: 16,
           }}
         >
           {(["Quick", "Chill", "Memory"] as const).map((mode, i) => {
@@ -54,7 +56,16 @@ export function Train({ s, save }: Screen) {
             return (
               <Pressable
                 key={mode}
-                style={wide ? { flex: 1 } : undefined}
+                style={({ pressed }) => [
+                  u.row,
+                  {
+                    gap: 14,
+                    paddingVertical: wide ? 24 : 18,
+                    opacity: pressed ? 0.65 : 1,
+                    borderTopColor: line,
+                    borderTopWidth: i ? 1 : 0,
+                  },
+                ]}
                 accessibilityRole="button"
                 accessibilityLabel={mode}
                 onPress={() => {
@@ -62,60 +73,49 @@ export function Train({ s, save }: Screen) {
                   save(train(s, mode, Date.now()));
                 }}
               >
-                <LinearGradient
-                  colors={[training, panel]}
-                  start={{ x: 1, y: 0 }}
-                  end={{ x: 0, y: 1 }}
-                  style={[
-                    u.card,
-                    { overflow: "hidden" },
-                    wide && {
-                      minHeight: 210,
-                      padding: 21,
-                      justifyContent: "center",
-                      gap: 20,
-                    },
-                  ]}
+                <View
+                  style={{
+                    height: 54,
+                    width: 54,
+                    borderRadius: 27,
+                    backgroundColor: color,
+                    justifyContent: "center",
+                    alignItems: "center",
+                  }}
                 >
-                  <View
-                    style={{
-                      position: "absolute",
-                      right: -7,
-                      top: -20,
-                      opacity: 0.125,
-                      transform: [{ rotate: "-13deg" }],
-                    }}
-                  >
-                    <Icon
-                      id={(["ultimate", "skill", "Train"] as const)[i]}
-                      color={color}
-                      size={141}
-                    />
-                  </View>
-                  <Label color={color}>
-                    {i ? "Untimed" : "20 seconds per task"}
-                  </Label>
-                  <View style={u.row}>
-                    <T face="italic" size={31}>
-                      {mode.toUpperCase()}
+                  <Icon
+                    id={i === 0 ? "ultimate" : i === 1 ? "tiles" : "Train"}
+                    size={28}
+                    color={bg}
+                  />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <View style={[u.row, { justifyContent: "flex-start" }]}>
+                    <T face="title" size={24}>
+                      {mode}
                     </T>
-                    <Icon id="next" color={color} />
+                    <T color={muted} size={13}>
+                      {i ? "Untimed" : "20 s per task"}
+                    </T>
                   </View>
-                  <T>
+                  <T color={muted}>
                     {
                       [
-                        "Trivia, math and number patterns",
-                        "Find the odd tile at your own pace",
-                        "Memorize a growing code",
+                        "Trivia, math and patterns",
+                        "Spot the odd tile",
+                        "Recall a growing code",
                       ][i]
                     }
                   </T>
-                </LinearGradient>
+                </View>
+                <Icon id="next" color={color} />
               </Pressable>
             );
           })}
         </View>
-        <Label>Set history · {s.receipts.length}</Label>
+        {s.receipts.length > 0 && (
+          <Label>Set history · {s.receipts.length}</Label>
+        )}
         {s.receipts.slice(0, 5).map((r) => (
           <View key={r.id} style={u.row}>
             <T>

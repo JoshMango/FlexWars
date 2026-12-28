@@ -73,7 +73,7 @@ export function sculpt(parent: Group, unlit = false) {
   }
   return { ball, box, part, gem, cone, finish };
 }
-export function build(f: Omit<Fighter, "signature" | "name">) {
+export function build(f: Omit<Fighter, "signature" | "name">, light = false) {
   const root = new T.Group(),
     body = group(root),
     head = group(body, 0, 1.54),
@@ -309,7 +309,7 @@ export function build(f: Omit<Fighter, "signature" | "name">) {
     t.finish();
   }
   const shadow = sculpt(root, true);
-  shadow.ball("#211633", 0, 0.01, 0, 0.88, 0.018, 0.53);
+  shadow.ball(light ? "#569b96" : "#211633", 0, 0.01, 0, 0.88, 0.018, 0.53);
   shadow.finish();
   const fx = group(root, 0, 1, 0.5),
     aura = sculpt(fx, true);

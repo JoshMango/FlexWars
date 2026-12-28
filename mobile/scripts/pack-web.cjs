@@ -19,10 +19,10 @@ const html = read("index.html")
   .replace(
     "</head>",
     `
-  <meta name="theme-color" content="#100e20">
+  <meta name="theme-color" content="#f4fbfa">
   <meta name="description" content="Train, customize your fighter and battle a saved defense in FlexWars.">
   <style>
-    html,body{margin:0;background:#100e20}
+    html,body{margin:0;background:#f4fbfa}
     #root{height:100dvh}
     :focus-visible{outline:3px solid #9684ff;outline-offset:2px}
     @media(hover:hover){[role=button]:not([aria-disabled=true]):hover,[role=tab]:hover{filter:brightness(1.13)}}

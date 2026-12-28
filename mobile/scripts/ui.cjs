@@ -45,8 +45,15 @@ async function main() {
     };
     const state = () =>
       page.evaluate(() => JSON.parse(localStorage.getItem("flexwars.v1")));
-    const click = async (name) =>
-      page.getByLabel(name, { exact: true }).click({ timeout: 9000 });
+    const click = async (name) => {
+      const menu = page.getByLabel("Battle menu", { exact: true });
+      if (
+        (name === "Settings" || name === "Fight record") &&
+        (await menu.isVisible())
+      )
+        await menu.click();
+      await page.getByLabel(name, { exact: true }).click({ timeout: 9000 });
+    };
     const text = async (name) =>
       page.getByText(name, { exact: true }).first().click({ timeout: 9000 });
     const ready = async () => {
@@ -57,16 +64,51 @@ async function main() {
     };
     await page.goto("http://localhost/");
     await ready();
-    await snap("battle-web");
+    assert.equal((await state()).settings.light, true);
+    await snap("light-battle-web");
     assert.equal(await page.locator("canvas").count(), 1);
     if (process.argv.includes("--inspect")) return;
+    for (const [width, height] of [
+      [390, 844],
+      [812, 375],
+      [360, 640],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForFunction(
+        () => {
+          const r = document.querySelector("canvas")?.getBoundingClientRect();
+          return r && r.width === innerWidth && r.height === innerHeight;
+        },
+        undefined,
+        { timeout: 6000 },
+      );
+      for (const name of ["Skill", "Basic Attack", "Ultimate", "Battle menu"]) {
+        const box = await page.getByLabel(name, { exact: true }).boundingBox();
+        assert(
+          box &&
+            box.y >= 0 &&
+            box.y + box.height <= height &&
+            box.width >= 44 &&
+            box.height >= 44,
+          name + " on " + width,
+        );
+      }
+      if (width === 812) await snap("landscape-web");
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await click("Battle menu");
+    await snap("menu-web");
+    await click("Resume");
     await click("Settings");
-    await click("Light mode");
+    await click("Dark mode");
     await click("Close");
     await page.reload();
     await ready();
-    assert.equal((await state()).settings.light, true);
-    await snap("light-battle-web");
+    assert.equal((await state()).settings.light, false);
+    await snap("battle-web");
+    await click("Settings");
+    await click("Light mode");
+    await click("Close");
     await click("Train");
     await snap("light-train-web");
     await click("Create");
@@ -174,6 +216,7 @@ async function main() {
     assert.equal((await state()).inbox.length, 1);
     await click("Close replay");
     await page.reload();
+    await page.getByLabel("Battle menu", { exact: true }).waitFor();
     await click("Fight record");
     await click("Defense replay against Kiwi");
     await snap("defense-web");

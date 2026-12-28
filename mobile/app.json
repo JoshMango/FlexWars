@@ -4,7 +4,7 @@
     "slug": "flexwars",
     "version": "0.1.0",
     "orientation": "portrait",
-    "backgroundColor": "#100d21",
+    "backgroundColor": "#f4fbfa",
     "scheme": "flexwars",
     "android": {
       "package": "com.joshmango.flexwars"

@@ -40,6 +40,7 @@ function load(): Save {
   if (data) {
     const profile = JSON.parse(data);
     if (profile.version !== 1) throw Error("Unknown save format");
+    profile.settings.light ??= true;
     return profile;
   }
   const guest = fresh();
@@ -77,17 +78,19 @@ function Game() {
     if (tab === "Battle" || tab === "Create" || tab === "Train") back(tab);
     go(page);
   }
+
+  const arena = tab === "Battle" || tab === "Replay";
   const navigation = (
     <View
-      style={
-        wide
-          ? { flexDirection: "row", gap: 12 }
-          : [styles.nav, { backgroundColor: palette.nav, borderTopColor: line }]
-      }
+      style={[
+        styles.nav,
+        { backgroundColor: palette.nav, shadowColor: "#063040" },
+        wide && { width: 354, height: 48 },
+      ]}
     >
       {tabs.map((k) => {
-        const active = tab === k,
-          c = active ? accent : muted;
+        const active = tab === k || (k === "Battle" && tab === "Replay"),
+          c = active ? bg : muted;
         return (
           <Pressable
             key={k}
@@ -95,38 +98,41 @@ function Game() {
             accessibilityLabel={k}
             accessibilityState={{ selected: active }}
             onPress={() => go(k)}
-            style={
-              wide
-                ? {
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 9,
-                    borderRadius: 13,
-                    paddingHorizontal: 22,
-                    paddingVertical: 12,
-                    backgroundColor: active ? palette.attack : "transparent",
-                  }
-                : styles.item
-            }
+            style={[styles.item, active && { backgroundColor: accent }]}
           >
-            {!wide && active && (
-              <View
-                style={{
-                  position: "absolute",
-                  top: 0,
-                  width: 48,
-                  height: 3,
-                  backgroundColor: accent,
-                }}
-              />
-            )}
-            <Icon id={k} color={c} size={23} />
-            <Label color={c}>{k}</Label>
+            <Icon id={k} color={c} size={18} />
+            <T color={c} size={15}>
+              {k}
+            </T>
           </Pressable>
         );
       })}
     </View>
   );
+  const warnings = (
+    <>
+      <TemporarySaveWarning />
+      {error && <T color={pink}>Storage unavailable. Free space and retry.</T>}
+    </>
+  );
+  if (arena)
+    return (
+      <Theme.Provider value={palette}>
+        <StatusBar
+          barStyle={palette.light ? "dark-content" : "light-content"}
+        />
+        <Battle
+          s={s}
+          save={save}
+          replay={tab === "Replay" ? record : undefined}
+          exit={() => go("Record")}
+          studio={() => go("Create")}
+          open={open}
+          navigation={navigation}
+          warnings={warnings}
+        />
+      </Theme.Provider>
+    );
   return (
     <Theme.Provider value={palette}>
       <View style={{ flex: 1, backgroundColor: palette.outer }}>
@@ -178,10 +184,7 @@ function Game() {
               />
             </View>
           </View>
-          <TemporarySaveWarning />
-          {error && (
-            <T color={pink}>Storage unavailable. Free space and retry.</T>
-          )}
+          {warnings}
           <KeyboardAvoidingView
             style={{ flex: 1 }}
             behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -203,15 +206,7 @@ function Game() {
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
-              {tab === "Battle" || tab === "Replay" ? (
-                <Battle
-                  s={s}
-                  save={save}
-                  replay={tab === "Replay" ? record : undefined}
-                  exit={() => go("Record")}
-                  studio={() => go("Create")}
-                />
-              ) : tab === "Create" ? (
+              {tab === "Create" ? (
                 <Studio s={s} save={save} />
               ) : tab === "Train" ? (
                 <Train s={s} save={save} />
@@ -231,7 +226,7 @@ function Game() {
                   <Heading title="SETTINGS" kicker={s.guest} close={exit} />
                   <Label>Appearance</Label>
                   <View style={u.row}>
-                    {(["Dark", "Light"] as const).map((mode) => (
+                    {(["Light", "Dark"] as const).map((mode) => (
                       <Pressable
                         key={mode}
                         accessibilityRole="button"
@@ -321,7 +316,11 @@ function Game() {
               )}
             </ScrollView>
           </KeyboardAvoidingView>
-          {!wide && navigation}
+          {!wide && (
+            <View style={{ paddingVertical: 8, paddingHorizontal: 10 }}>
+              {navigation}
+            </View>
+          )}
         </SafeAreaView>
       </View>
     </Theme.Provider>
@@ -334,12 +333,12 @@ export default function App() {
     body: require("@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf"),
   });
   return (
-    <SafeAreaProvider style={{ backgroundColor: "#080716" }}>
+    <SafeAreaProvider style={{ backgroundColor: lightTheme.bg }}>
       {ok || err ? (
         <Game />
       ) : (
         <View style={styles.page}>
-          <T color={darkTheme.ink}>FlexWars</T>
+          <T color={lightTheme.ink}>FlexWars</T>
         </View>
       )}
     </SafeAreaProvider>
@@ -351,13 +350,28 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 490,
     alignSelf: "center",
-    backgroundColor: darkTheme.bg,
+    backgroundColor: lightTheme.bg,
   },
+
   nav: {
     flexDirection: "row",
-    borderTopWidth: 1,
-
-    height: 65,
+    height: 54,
+    padding: 5,
+    borderRadius: 30,
+    width: "100%",
+    maxWidth: 400,
+    alignSelf: "center",
+    shadowOpacity: 0.16,
+    shadowOffset: { width: 0, height: 3 },
+    shadowRadius: 12,
+    elevation: 5,
   },
-  item: { flex: 1, justifyContent: "center", alignItems: "center", gap: 3 },
+  item: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderRadius: 26,
+  },
 });

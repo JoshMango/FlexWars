@@ -2,6 +2,16 @@
 
 Run commands from `mobile/`. The complete setup and duel fixtures are in the [README](../README.md). The original GitHub checkout was commit `0a83b01`. Project files outside the clone were preserved.
 
+## Full-screen battle and daylight update
+
+[Light on Android](hud-android.png) · [Menu](menu-android.png) · [Charge and cooldown](hud-round-android.png) · [Victory](hud-win-android.png) · [Cold restart](hud-return-android.png) · [Dark rematch](hud-night-return-android.png) · [Train](hud-train-android.png) · [Create](hud-create-android.png)
+
+[Light on web](light-battle-web.png) · [Dark on web](battle-web.png) · [Landscape](landscape-web.png) · [Menu](menu-web.png) · [Desktop](desktop-battle.png) · [Tablet](tablet.png)
+
+The latest development-signed APK in `builds/FlexWars-0.1.0.apk` has SHA-256 `8EA024BCBF49897FB71E6DD46AF9D9BAEB78DCD36BDE30C46854B3F0A720A7A9`. The dual-ABI Gradle build and v2 signature check passed. The API 36 emulator below reported a System UI stall during startup. For the completed run the disposable emulator used a 720 × 1600 display at 280 dpi and the system UI restarted. With airplane mode on and Wi-Fi off, the installed bundle opened in light mode. The menu opened and resumed play. Skill, Basic Attack and Ultimate produced a 2–0 victory and the first crown. After a force-stop and cold start, the UI dump matched the saved result and recap. Rematch, switching to Dark via the menu, opening Train and Create and a second cold start preserved Dark.
+
+The browser checks verified the full canvas and visible move and menu targets at 390 × 844, 360 × 640 and 812 × 375. Chrome completed both gameplay and offline suites with the new screens. TypeScript, ESLint and all 11 Jest checks passed. Expo exported the iOS bundle. No iOS runtime was available. The local preview served the current JavaScript bundle. The server listen arguments for the separate PC and LAN ports were checked with a stub. No LAN server was started in that check.
+
 ## Automated checks
 
 - `npm run typecheck` passed with strict TypeScript.
@@ -10,11 +20,11 @@ Run commands from `mobile/`. The complete setup and duel fixtures are in the [RE
 - `npx expo export -p web --max-workers 2` and `node scripts/ui.cjs` passed in local headless Chrome. The test fulfills browser requests from the export and uses a disposable profile. It verifies both opening orders, all sets, an incorrect answer, partial set reload, all four playback paths producing equal round logs, cosmetics and preview, replay, a copied defense, and draw and loss on the lightweight renderer. The browser screenshots are 390 × 844. The lightweight test also uses 360 × 640.
 - [Battle](battle-web.png) · [Victory](victory-web.png) · [Training](train-web.png) · [Create](create-web.png) · [Ultimate](ultimate-web.png)
 
-## Android
+## Earlier Android builds
 
 Tested with Android SDK emulator 37.1.11.0 on Windows, AVD Passakay_API_36, model sdk_gphone64_x86_64, Android API 36, 1080 × 2400 at 420 dpi, SwiftShader. The temporary session used `-read-only -no-snapshot -no-window -no-audio`. The game used the embedded JavaScript bundle. Airplane mode was on and Wi-Fi off. No Metro connection was required.
 
-The Gradle command in the README produced the two-ABI APK. Android SDK apksigner verified the v2 development signature. Archive inspection found libreactnative.so in arm64-v8a and x86_64, four WAV files and the Android bundle. Only x86_64 was exercised. The APK is an ignored local build output at `builds/FlexWars-0.1.0.apk` in this checkout. SHA-256 is `94ED25E50C90044E29037857BE234454052BC5BEFA03D0D24BBFBE3BACA62FC7`.
+The Gradle command in the README produced the two-ABI APK. Android SDK apksigner verified the v2 development signature. Archive inspection found libreactnative.so in arm64-v8a and x86_64, four WAV files and the Android bundle. Only x86_64 was exercised. The earlier APK had SHA-256 `94ED25E50C90044E29037857BE234454052BC5BEFA03D0D24BBFBE3BACA62FC7`.
 
 On the first working x86_64 build, Skill → Basic Attack → Ultimate ended 2–0, with a crown. Quick answers Roots, 21 and 29 paid 30 XP and 15 gold. The guest bought Solar shades and equipped the crown. The subsequent dual-ABI build retained the result and showed the entire three-round recap. The earlier launch crash in the monolithic Three.js build was resolved by changing Metro module resolution.
 

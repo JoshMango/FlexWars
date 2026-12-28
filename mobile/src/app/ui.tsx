@@ -11,7 +11,7 @@ import Svg, { Path } from "react-native-svg";
 
 const night = {
   light: false,
-  accent: "#c4ff54",
+  accent: "#6ee9c3",
   ink: "#faf8ff",
   muted: "#beb9d9",
   pink: "#ff78ac",
@@ -32,26 +32,29 @@ const night = {
 };
 const day: typeof night = {
   light: true,
-  accent: "#176747",
-  ink: "#1d183a",
-  muted: "#564e70",
+  accent: "#007464",
+  ink: "#173b4a",
+  muted: "#486675",
   pink: "#ab2056",
   gold: "#8b5105",
-  bg: "#f4f4fd",
+  bg: "#f4fbfa",
   panel: "#ffffff",
-  line: "#cecce4",
+  line: "#ccdfdf",
   aqua: "#086482",
   nav: "#ffffff",
-  outer: "#e2e3f2",
+  outer: "#e6f3f3",
   reward: "#ffedc5",
   intent: "#ffebf2",
   rim: "#edb4c9",
   guard: "#cff2ff",
   attack: "#d7f8df",
   locked: "#e6e6f2",
-  training: "#e4dcff",
+  training: "#daf5ee",
 };
 const paths = {
+  tiles: "M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM17 13L22 18L17 23L12 18Z",
+  menu: "M3 5H21M3 12H21M3 19H21",
+  reversal: "M4 11A8 8 0 1 1 6 18M4 4V11H11",
   Battle:
     "M3 2L7 3L19 15L15 19L3 7ZM16 15L21 20M13 20L20 13M14 7L18 3L22 2L21 6L17 10M4 14L10 20M8 16L3 21",
   Train:
@@ -214,7 +217,7 @@ export function Heading({
     <View style={u.row}>
       <View>
         <Label color={accent}>{kicker}</Label>
-        <T face="italic" size={38}>
+        <T face="title" size={33}>
           {title}
         </T>
       </View>
@@ -251,7 +254,7 @@ function makeTheme(palette: typeof night) {
       alignItems: "center",
       justifyContent: "center",
       gap: 8,
-      borderRadius: 13,
+      borderRadius: 28,
       minHeight: 49,
       paddingHorizontal: 13,
     },
