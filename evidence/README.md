@@ -2,6 +2,31 @@
 
 Run commands from `mobile/`. The complete setup and duel fixtures are in the [README](../README.md). The original GitHub checkout was commit `0a83b01`. Project files outside the clone were preserved.
 
+## Challenge my Pip
+
+Results from the shared Expo project with a fresh web export and temporary local accounts. Older entries below describe their own builds.
+
+| Check | Observed result |
+| --- | --- |
+| npm run typecheck, npm run lint, npm test | Passed. Five Jest suites, 19 tests. |
+| npm run build:web, npm run test:web | Passed all eight Chrome scripts including mobile and wide windows, PWA cold reopen, standalone file without network, sound, upgrade, mixed gear and playback modes. |
+| Two guests | The sender shared Berry Bounce, switched to Moon Mallow, issued a second link and closed their browser. The recipient reopened the cached first defense offline, canceled account entry, continued as a guest and resumed after opening a competing invite. Both duels used the first outfit and plan. |
+| Upgrade | Matching Skill, Basic, Ultimate drew at 0–0. Three assisted answers paid 30 Points once. Two tabs attempted the upgrade. The save showed level 2, 13 HP, 4 Basic damage and zero spendable Points. The same actions won 1–0. The next link carried the recipient’s Tide Scout outfit and level 2. Revocation returned HTTP 410. |
+| Spending | Nine perfect Chill sets earned 270. All eight sets were equipped on Pip, all three perks purchased, Pear heart re-equipped, level 2 bought, then the browser reloaded. The bot practice build started at 15 HP with 10 Points left and 270 lifetime. |
+| Three local accounts | Checked registration, sign-in, exact lookup, pending and accepted relationships, private and public visibility, removal, blocking, a friend duel and exclusion of an unrelated account from the board. |
+| Android | Offline Gradle assembleRelease for x86_64 and arm64-v8a succeeded. The local test APK passed apksigner v2 verification. Installed on a disposable Passakay_API_36 x86_64 AVD at 720 × 1600, density 280, SwiftShader. Airplane mode 1, Wi-Fi 0. |
+| iOS | npx expo export --platform ios --max-workers 2 --output-dir test-results/ios emitted a Hermes bundle. No Xcode build, simulator or iPhone run. |
+
+Android checks used scripts/emulator.cjs with install, air, start, tap, stop and shot. The emulator System UI initially stalled and the Android UI hierarchy process exited with status 137. After dismissing the system dialog and waking the emulator, taps and screenshots verified the game. Skipped the opening, used Skill and force-stopped shortly after the tap. On restart round two showed Pip 12 HP, Vesper 8 HP, 2 energy each. Basic Attack and Ultimate won 2–0 and revealed the first crown. Shop opened with Pip and no body selector. A warm malformed flexwars://c/invalid intent showed an error. A cold well-formed token without a configured host showed a browser recovery message. The 3D scene took longer than the HUD to appear under software rendering.
+
+Android APK SHA-256 D31BD1453CF466DA8A0C181364F31F23E2654289B94E612F4F59C19105E486C1. Local test signing only.
+
+[Android intro](pip-opening-android.png) · [Arena](pip-arena-android.png) · [Resumed round](pip-resume-android.png) · [Crown](pip-result-android.png) · [Shop](pip-shop-android.png) · [Warm link](pip-invalid-android.png) · [Cold link](pip-cold-android.png)
+
+[Desktop](pip-desktop.png) · [Mobile web](pip-battle.png) · [Share](pip-share.png) · [Card](pip-card.png) · [Invite](pip-invite.png) · [Draw](pip-first.png) · [Upgrade](pip-upgrade.png) · [Rematch](pip-rematch.png) · [Victory](pip-second.png) · [Shop](pip-shop.png) · [Friends](pip-friends.png) · [Board](pip-board.png)
+
+Limitations include no physical phones, verified HTTPS associations, hosted backend, real provider authentication, external sharing, cross-device account progress or server-authoritative results. The local server validates snapshot structure but cannot prove purchases or training totals. The browser revision guard passed the two-tab scenario. It is not a transactional ledger. All eight sets were visually checked from the front. Full pose-by-pose clipping tests for every mix are outstanding.
+
 ## Animated guest opening
 
 [Android](sky-android.png) · [First strike](sky-ring-android.png) · [Topic choice](sky-choice-android.png) · [Rematch checkpoint](sky-power-android.png) · [Mobile web](sky-web.png) · [Desktop](opening-wide.png) · [Landscape](opening-landscape.png) · [Training](opening-question.png) · [Dark lightweight view](opening-quiet.png)

@@ -58,3 +58,15 @@ test("all forms round trip in shared challenges and malicious gear is rejected",
       parseInvite(invitation({ ...starter, outfit: invalid as never }, vesper)),
     ).toBeNull();
 });
+
+test("buying individual pieces discounts the remaining set without paying twice", () => {
+  let s = { ...fresh(), points: 60, lifetime: 60 };
+  s = wear(s, 4, "Head");
+  expect(s.points).toBe(55);
+  s = wear(s, 4, "Head");
+  expect(s.points).toBe(55);
+  s = wear(s, 4);
+  expect(s.points).toBe(30);
+  expect(wear(s, 4, "Face").points).toBe(30);
+  expect(s.lifetime).toBe(60);
+});

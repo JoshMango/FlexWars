@@ -15,7 +15,10 @@ async function test() {
   let p;
   const errors = [];
   const page = async (url) => {
-    p = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+    });
+    p = await context.newPage();
     p.setDefaultTimeout(15500);
     p.on("pageerror", (e) => {
       errors.push(e.message);
@@ -33,6 +36,7 @@ async function test() {
   };
   const share = async () => {
     await click("Share challenge");
+    await p.waitForTimeout(1400);
     await click("Create challenge link");
     return get("Challenge link").inputValue();
   };
@@ -51,10 +55,29 @@ async function test() {
     const link = await share();
     assert.match(link, /\/c\/[0-9a-f]{32}$/);
     await snap("share");
+    await get("Save Instagram card").waitFor();
+    const card = await fetch(link.replace("/c/", "/cards/") + ".png");
+    assert.equal(card.status, 200);
+    require("node:fs").writeFileSync(
+      "test-results/pip-card.png",
+      Buffer.from(await card.arrayBuffer()),
+    );
     assert.match(await (await fetch(link)).text(), /Can you beat Pip/);
     await click("Shop");
+
+    const snapshot = (
+      await (await fetch(link.replace("/c/", "/invites/"))).json()
+    ).snapshot;
+    const forged = await fetch(root + "/invites", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ snapshot: { ...snapshot, build: { level: 80 } } }),
+    });
+    assert.equal(forged.status, 400);
     await click("Moon Mallow");
     await click("Done");
+    const other = await share();
+    assert.notEqual(other, link);
     await p.goto(link);
     await p.getByText(/own challenge/).waitFor();
     await p.close();
@@ -62,10 +85,20 @@ async function test() {
     await get("Play as guest").waitFor();
     await snap("invite");
     assert.equal(await get("Skip tutorial").count(), 0);
+    await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await p.reload();
+    await get("Play as guest").waitFor();
+    await p.context().setOffline(true);
+    await p.reload();
+    await p.getByText(/Cached defense/).waitFor();
+    await p.context().setOffline(false);
+    await p.reload();
     await click("Sign in as guest");
     await click("Back to challenge");
     await click("Play as guest");
     await turn("Skill");
+    await p.goto(other);
+    await click("Resume previous game");
     await p.reload();
     await get("Basic Attack").waitFor();
     assert.equal((await state()).battle.log.length, 1);
@@ -86,7 +119,15 @@ async function test() {
     await get("Level up · 30 Points").waitFor();
     await snap("upgrade");
     assert.equal((await state()).points, 30);
-    await click("Level up · 30 Points");
+    const twin = await p.context().newPage();
+    await twin.goto(root);
+    const upgrade = twin.getByLabel("Level up · 30 Points", { exact: true });
+    await upgrade.waitFor();
+    await Promise.all([
+      upgrade.evaluate((e) => e.click()),
+      get("Level up · 30 Points").evaluate((e) => e.click()),
+    ]);
+    await twin.close();
     await p.reload();
     await get("Skill").waitFor();
     await snap("rematch");

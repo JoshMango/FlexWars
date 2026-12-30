@@ -39,9 +39,22 @@ function decode(snapshot) {
   )
     return;
   if (
+    f.version !== 1 ||
+    typeof f.crown !== "boolean" ||
+    (f.shades !== undefined && typeof f.shades !== "boolean") ||
+    !Number.isInteger(f.color) ||
+    f.color < 0 ||
+    f.color > 3 ||
+    !["Tempest", "Nova"].includes(f.effect) ||
+    typeof f.signature !== "string" ||
+    !/^[-\p{L}\p{N} .!?']{1,20}$/u.test(f.signature) ||
+    !f.signature.trim() ||
+    (f.outfit !== undefined &&
+      (!f.outfit || typeof f.outfit !== "object" || Array.isArray(f.outfit))) ||
     f.body !== "pear" ||
     f.form !== "Pip" ||
     typeof f.name !== "string" ||
+    !f.name.trim() ||
     !/^[-\p{L}\p{N} .!?']{1,12}$/u.test(f.name) ||
     !Number.isInteger(f.coat) ||
     f.coat < 0 ||
@@ -65,8 +78,11 @@ function invitations(file = ":memory:") {
   db.exec(
     "CREATE TABLE IF NOT EXISTS invites(id TEXT PRIMARY KEY,secret TEXT,recipe TEXT,expires INTEGER,revoked INTEGER DEFAULT 0)",
   );
+
+  db.exec("CREATE TABLE IF NOT EXISTS cards(id TEXT PRIMARY KEY,image BLOB)");
+  const card = db.prepare("SELECT image FROM cards WHERE id=?");
   const find = db.prepare("SELECT * FROM invites WHERE id=?");
-  async function handle(req, res, path, index, account) {
+  async function handle(req, res, path, index, account, blocked) {
     const reply = (status, body, type = "application/json") => {
       res.writeHead(status, {
         "Content-Type": type,
@@ -80,6 +96,14 @@ function invitations(file = ":memory:") {
     const host = req.headers.host;
     if (!/^(localhost|127\.0\.0\.1|[0-9.]+)(:\d+)?$/.test(host))
       return fail("Invalid host");
+    if (path.startsWith("/cards/")) {
+      const id = path.slice(7, -4),
+        row = idPattern.test(id) && find.get(id);
+      const png =
+        row && !row.revoked && row.expires > Date.now() && card.get(id);
+      if (!png) return fail("Card unavailable", 404);
+      return reply(200, png.image, "image/png");
+    }
     if (path.startsWith("/c/")) {
       const id = path.slice(3),
         row = idPattern.test(id) && find.get(id);
@@ -98,10 +122,11 @@ function invitations(file = ":memory:") {
         title +
         '"><meta property="og:description" content="Face a saved Pip in three turns. Train and try again."><meta property="og:image" content="http://' +
         host +
-        '/pip-512.png"><base href="/">';
+        (snap && card.get(id) ? "/cards/" + id + ".png" : "/pip-512.png") +
+        '"><base href="/">';
       return reply(
         200,
-        index().replace("</head>", meta + "</head>"),
+        index().replace("<head>", "<head>" + meta),
         "text/html; charset=utf-8",
       );
     }
@@ -115,7 +140,9 @@ function invitations(file = ":memory:") {
       const snapshot = JSON.parse(row.recipe);
       if (account && snapshot.owner === account)
         return fail("This is your own challenge.", 409);
-      return reply(200, { snapshot });
+      if (account && snapshot.owner && blocked?.(account, snapshot.owner))
+        return fail("Challenge unavailable.", 403);
+      return reply(200, { snapshot, expires: row.expires });
     }
     if (
       req.method !== "POST" ||
@@ -127,18 +154,23 @@ function invitations(file = ":memory:") {
       let raw = "";
       for await (const data of req) {
         raw += data;
-        if (raw.length > 5000) return fail("Too long");
+        if (raw.length > 1400000) return fail("Too long");
       }
-      const { snapshot, id, secret } = JSON.parse(raw);
+      const { snapshot, id, secret, preview } = JSON.parse(raw);
       if (path === "/invites/revoke") {
         const r = db
           .prepare("UPDATE invites SET revoked=1 WHERE id=? AND secret=?")
           .run(id, hash(secret));
+        if (r.changes) db.prepare("DELETE FROM cards WHERE id=?").run(id);
         return r.changes
           ? reply(200, { ok: true })
           : fail("Cannot revoke this challenge.", 403);
       }
-      if (path !== "/invites" || !decode(snapshot))
+      if (
+        path !== "/invites" ||
+        JSON.stringify(snapshot ?? {}).length > 5000 ||
+        !decode(snapshot)
+      )
         return fail("Check your fighter and defense.");
       const recipe = JSON.stringify({
         rules: snapshot.rules,
@@ -155,13 +187,33 @@ function invitations(file = ":memory:") {
         prior.secret === hash(secret) &&
         prior.expires > Date.now()
       )
-        return reply(200, { id, secret });
+        return reply(200, {
+          id,
+          secret,
+          expires: prior.expires,
+          card: !!card.get(id),
+        });
       const key = randomBytes(16).toString("hex"),
         keySecret = randomBytes(32).toString("hex");
       db.prepare(
         "INSERT INTO invites(id,secret,recipe,expires) VALUES(?,?,?,?)",
       ).run(key, hash(keySecret), recipe, Date.now() + 30 * 86400000);
-      return reply(201, { id: key, secret: keySecret });
+
+      const png = typeof preview === "string" && Buffer.from(preview, "base64");
+      if (
+        png &&
+        png.length > 32 &&
+        png.subarray(0, 8).toString("hex") === "89504e470d0a1a0a" &&
+        png.readUInt32BE(16) === 720 &&
+        png.readUInt32BE(20) === 900
+      )
+        db.prepare("INSERT INTO cards VALUES(?,?)").run(key, png);
+      return reply(201, {
+        id: key,
+        secret: keySecret,
+        card: !!card.get(key),
+        expires: find.get(key).expires,
+      });
     } catch {
       return fail("Invalid challenge.");
     }

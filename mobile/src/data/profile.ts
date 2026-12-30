@@ -28,7 +28,16 @@ export type Save = {
   equipped?: Perk;
   journey?: Journey;
   completed: string[];
-  shared?: { id: string; secret: string; recipe: string; url: string };
+  invitedBy?: string;
+  archived?: { id: string; secret: string }[];
+  shared?: {
+    card?: boolean;
+    expires?: number;
+    id: string;
+    secret: string;
+    recipe: string;
+    url: string;
+  };
   pieces?: string[];
   revision: number;
   guest: string;

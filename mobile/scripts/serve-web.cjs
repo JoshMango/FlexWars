@@ -37,6 +37,7 @@ function createServer(accounts, file) {
     }
     if (
       name.startsWith("/c/") ||
+      name.startsWith("/cards/") ||
       name === "/invites" ||
       name.startsWith("/invites/")
     ) {
@@ -47,6 +48,7 @@ function createServer(accounts, file) {
         name,
         () => fs.readFileSync(path.join(dir, "index.html"), "utf8"),
         accounts?.identity(req),
+        accounts?.blocked,
       );
     }
     // Rebuilds replace Metro's hashed filenames even while this server is open.

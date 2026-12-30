@@ -70,6 +70,36 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
+  // Keep anonymous practice data out of authenticated requests. A negative
+  // response invalidates the last snapshot. Never cache account endpoints.
+  if (
+    /^\/invites\/[a-f0-9]{32}$/.test(url.pathname) &&
+    !req.headers.has("Authorization")
+  ) {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(key);
+        let live;
+        try {
+          live = await fetch(req);
+        } catch {
+          const last = await cache.match(req);
+          if (!last) return Response.error();
+          const body = await last.json();
+          if (!(body.expires > Date.now()))
+            return Response.json(
+              { message: "This challenge expired." },
+              { status: 410 },
+            );
+          return Response.json({ ...body, offline: true });
+        }
+        if (live.ok) await cache.put(req, live.clone()).catch(() => {});
+        else await cache.delete(req);
+        return live;
+      })(),
+    );
+    return;
+  }
   if (!urls.has(url.href)) return;
   event.respondWith(
     (async () => {

@@ -31,6 +31,7 @@ type Scene = {
   fighters: Pair<Fighter>;
   shot?: Shot;
   studio?: boolean;
+  capture?: boolean;
   tour?: TourFrame;
   orbit?: React.RefObject<{ yaw: number; pitch: number }>;
   light?: boolean;
@@ -594,7 +595,11 @@ export function Arena(props: Scene & { height: number; lite: boolean }) {
       ) : (
         <Safety fallback={fallback}>
           <Canvas
-            gl={{ alpha: true, antialias: true }}
+            gl={{
+              alpha: true,
+              antialias: true,
+              preserveDrawingBuffer: !!props.capture,
+            }}
             onCreated={({ gl }) => {
               gl.setClearColor(0, 0);
               // Frame callbacks run outside React's error boundary.

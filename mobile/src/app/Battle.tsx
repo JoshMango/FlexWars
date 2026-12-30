@@ -339,7 +339,7 @@ export function Battle({
           )}
           {j && !short && !busy && (
             <T size={15} color={accent} style={{ textAlign: "center" }}>
-              You vs {enemy.name} ·{" "}
+              You vs {enemy.name} · {j.offline ? "Offline · " : ""}
               {j.stage === "second" ? "Rematch" : "Saved defense"} · Lv{" "}
               {p.build?.level} vs {e.build?.level}
             </T>
@@ -614,6 +614,13 @@ export function Battle({
         ) : (
           <View style={{ flex: 1, justifyContent: "flex-end" }}>
             {!lite && <OrbitPad orbit={orbit} />}
+            {celebrate && s.invitedBy && !j && !s.battle && !short && (
+              <Button
+                title="Find your challenger in Social"
+                color={panel}
+                onPress={() => open("Social")}
+              />
+            )}
             {celebrate && !j && !s.battle && !short && (
               <View style={[u.row, { alignSelf: "center", marginBottom: 8 }]}>
                 <Button

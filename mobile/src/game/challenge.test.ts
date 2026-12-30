@@ -72,3 +72,15 @@ test("single perk and level limits", () => {
   expect(r.hits[0].blocked).toBe(1);
   expect(resolve(r.after, ["basic", "basic"], 2).hits[0].blocked).toBe(0);
 });
+
+test("critical shield and rejection of out-of-range snapshots", () => {
+  const pair = start([{ level: 1, perk: "rescue" }, { level: 2 }]);
+  pair[0].hp = 6;
+  const r = resolve(pair, ["basic", "basic"], 2);
+  expect(r.hits[0].blocked).toBe(2);
+  expect(resolve(r.after, ["basic", "basic"], 3).hits[0].blocked).toBe(0);
+  const s = fresh();
+  expect(challenge(s, { ...pack(s), build: { level: 6 } }, "tamper")).toBe(s);
+  const playing = challenge(s, pack(s), "one");
+  expect(challenge(playing, pack(s), "two")).toBe(playing);
+});

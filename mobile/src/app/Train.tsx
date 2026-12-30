@@ -147,7 +147,10 @@ export function Train({
         kicker={t.mode + "   /   Task " + (t.index + 1) + " of 3"}
       />
       <View style={u.row}>
-        <Label color={accent}>{t.score} correct</Label>
+        <Label color={accent}>
+          {t.score} correct{" "}
+          {t.index === 2 && done ? "" : "· " + t.score * 10 + " pts pending"}
+        </Label>
         <Label color={seconds < 6 && t.deadline ? pink : muted}>
           {done ? "Answer locked" : t.deadline ? seconds + " s" : "Untimed"}
         </Label>

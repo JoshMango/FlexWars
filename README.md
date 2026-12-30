@@ -22,6 +22,12 @@ A first direct visit opens a skippable 3D tutorial. Return visits resume the gam
 
 Links use opaque IDs and last 30 days unless revoked. Anyone with a working link can view that defense. Localhost links work on the host computer only. No public deployment, provider login, contact imports or verified online standings are enabled. Standalone HTML and the default native build can exchange equal-stat FW1 codes offline.
 
+### Share previews
+
+Web players can save a portrait card for Instagram when 3D rendering is available. Create the link with your fighter visible. The local server returns the image with link preview metadata. Copy the URL separately. Previously opened anonymous challenges can reopen as labeled offline practice in a browser with the service worker active. A cached copy cannot check revocation until it reconnects.
+
+[Opening](evidence/pip-opening-android.png) · [Battle](evidence/pip-arena-android.png) · [Challenge](evidence/pip-invite.png) · [Upgrade](evidence/pip-upgrade.png) · [Rematch](evidence/pip-rematch.png) · [Shop](evidence/pip-shop.png) · [Friends](evidence/pip-friends.png) · [Leaderboard](evidence/pip-board.png) · [Card](evidence/pip-card.png)
+
 ## Play in a browser
 
 The browser and Android editions share the Expo game, 3D fighters, combat resolver, training sets, equipment, replay inbox, light and dark appearances, and sound effects. Battle fills the viewport. Health, energy and the opponent’s intent sit above the fighters. Tap a circular move below them to act. The floating tabs move to the top on wide screens. Very short landscape windows put them in the menu.
@@ -72,7 +78,7 @@ On macOS with Xcode use `npm run ios`. For a browser development session with li
 - **Battle** opens on the exhibition after the tour. Read the incoming attack. Try Skill, Basic Attack, Ultimate. Watch the two front shots, tap 2× or skip. The first completed exhibition awards one wearable crown regardless of outcome.
 - **Train** offers three tasks per set. Quick includes trivia, arithmetic and an explicit number rule, each with 20 seconds. Chill asks for the odd tile. Memory lets you study and hide a code. Each correct answer earns 10 Points on completion, up to 30 per set.
 - **My Pip → Design** changes the name, coat, crown, shades, Ultimate name, effect and color. Solar shades cost 30 Points once. Preview is cosmetic. A match already in progress keeps its starting build. Tap Rematch after customizing.
-- **Fight record** is in the top-right ☰ menu in Battle and under the clock icon in Train and Create. Open past results and replays, check achievements, choose three defense moves and save a snapshot. Share its FW1 code through the device share sheet. A friend can paste it in Fight record to challenge the saved defense offline.
+- **Fight record** is in the top-right ☰ menu in Battle and under the clock icon in Train and My Pip. Open past results and replays, check achievements, choose three defense moves and save a snapshot. Share its FW1 code through the device share sheet. A friend can paste it in Fight record to challenge the saved defense offline.
 - **Defense inbox** lets you see how a friend played against your fighter. After a challenge, the challenger can share the FR1 result code under the recap. Paste it into Fight record, tap Save defense replay and open it from the inbox. The defending fighter appears on the left. The app keeps the last 10 distinct defense snapshots and up to 20 imported replays. The same builds and moves produce one inbox entry. Codes are unverified, and imported replays cannot change rewards or win counts.
 - **☰ → Settings → Appearance** opens the theme controls from Battle. New guests start with a daylight arena and light menus. Dark mode changes the backdrop to sunset. Saved preferences and fighter colors survive restarts. Settings also includes a rules guide, 2× playback, silent mode, reduced motion and lightweight vector graphics.
 

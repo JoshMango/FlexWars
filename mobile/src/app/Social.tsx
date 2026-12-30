@@ -403,6 +403,11 @@ export function Social({
                       )}
                     </>
                   )}
+                  {s.invitedBy &&
+                    session.id !== s.invitedBy &&
+                    !session.people.some((p) => p.id === s.invitedBy) &&
+                    !session.blocked.some((p) => p.id === s.invitedBy) &&
+                    button("Add your challenger", "add", s.invitedBy)}
                   <Label>Requests · {requests.length}</Label>
                   {requests.map((p) => (
                     <View style={u.card} key={p.id}>

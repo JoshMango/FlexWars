@@ -263,7 +263,12 @@ function Game() {
                 studio={() => go("Create")}
                 done={() => {
                   if (s.journey?.stage === "design") {
-                    save({ ...s, battle: null, journey: undefined });
+                    save({
+                      ...s,
+                      battle: null,
+                      journey: undefined,
+                      invitedBy: s.journey.snapshot.owner,
+                    });
                     cheer(true);
                   }
                   go("Battle");
@@ -347,25 +352,27 @@ function Game() {
                   WARS
                 </T>
               </T>
-              {wide && tab !== "Invite" && navigation}
-              <View style={[u.row, { gap: wide ? 10 : 1 }]}>
-                <View style={[u.row, { marginRight: 7, gap: 5 }]}>
-                  <Icon id="coin" color={gold} size={18} />
-                  <T color={gold} face="title" size={18}>
-                    {s.points} pts
-                  </T>
+              {wide && pending === undefined && navigation}
+              {pending === undefined && (
+                <View style={[u.row, { gap: wide ? 10 : 1 }]}>
+                  <View style={[u.row, { marginRight: 7, gap: 5 }]}>
+                    <Icon id="coin" color={gold} size={18} />
+                    <T color={gold} face="title" size={18}>
+                      {s.points} pts
+                    </T>
+                  </View>
+                  <Action
+                    id="log"
+                    label="Fight record"
+                    go={() => open("Record")}
+                  />
+                  <Action
+                    id="settings"
+                    label="Settings"
+                    go={() => open("Settings")}
+                  />
                 </View>
-                <Action
-                  id="log"
-                  label="Fight record"
-                  go={() => open("Record")}
-                />
-                <Action
-                  id="settings"
-                  label="Settings"
-                  go={() => open("Settings")}
-                />
-              </View>
+              )}
             </View>
             {warnings}
             <KeyboardAvoidingView
@@ -417,7 +424,7 @@ function Game() {
                     save={save}
                     finish={() => go("Battle")}
                     exit={() => {
-                      save({ ...s, journey: undefined });
+                      save({ ...s, battle: null, journey: undefined });
                       go("Battle");
                     }}
                   />
@@ -599,7 +606,7 @@ function Game() {
                 )}
               </ScrollView>
             </KeyboardAvoidingView>
-            {!wide && tab !== "Invite" && (
+            {!wide && pending === undefined && (
               <View style={{ paddingVertical: 8, paddingHorizontal: 10 }}>
                 {navigation}
               </View>

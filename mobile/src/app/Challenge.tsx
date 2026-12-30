@@ -1,3 +1,4 @@
+import { shareCard } from "./card";
 import React, { useEffect, useState } from "react";
 import {
   View,
@@ -44,7 +45,15 @@ export function linkId(url: string) {
     .split(/[?#]/)[0];
   return path.startsWith("/c/") ? path.slice(3) : undefined;
 }
-export function Model({ fighter, s }: { fighter: Fighter; s: Screen["s"] }) {
+export function Model({
+  fighter,
+  s,
+  capture = false,
+}: {
+  capture?: boolean;
+  fighter: Fighter;
+  s: Screen["s"];
+}) {
   const { light } = useTheme(),
     orbit = useOrbit(),
     { height } = useWindowDimensions();
@@ -54,6 +63,7 @@ export function Model({ fighter, s }: { fighter: Fighter; s: Screen["s"] }) {
         fighters={[fighter, rival]}
         orbit={orbit.view}
         studio
+        capture={capture}
         height={Math.max(130, Math.min(296, height * 0.31))}
         lite={s.settings.lite}
         reduced={s.settings.reduced}
@@ -187,12 +197,26 @@ export function Send({ s, save, session, exit }: Page) {
     [busy, wait] = useState(false);
   const snapshot = pack(s),
     recipe = JSON.stringify([snapshot, session?.id]);
-  const link = s.shared?.recipe === recipe ? s.shared.url : undefined;
-  async function publish(revoke = false) {
+  const [openedAt] = useState(Date.now);
+  const link =
+    s.shared?.recipe === recipe && (s.shared.expires ?? Infinity) > openedAt
+      ? s.shared.url
+      : undefined;
+  async function publish(
+    revoke = false,
+    target = s.shared as { id: string; secret: string } | undefined,
+  ) {
     if (busy) return;
     wait(true);
     say("");
     try {
+      let preview;
+      if (web && !revoke && !s.settings.lite)
+        try {
+          preview = shareCard(s.fighter.name, s.level);
+        } catch {
+          /* The link also works without an image. */
+        }
       const res = await fetch(origin + "/invites" + (revoke ? "/revoke" : ""), {
         method: "POST",
         headers: {
@@ -201,8 +225,9 @@ export function Send({ s, save, session, exit }: Page) {
         },
         body: JSON.stringify({
           snapshot,
-          id: s.shared?.id,
-          secret: s.shared?.secret,
+          preview,
+          id: target?.id,
+          secret: target?.secret,
         }),
       });
       const data = await res.json();
@@ -212,11 +237,24 @@ export function Send({ s, save, session, exit }: Page) {
       }
       save((current) => ({
         ...current,
+
+        archived: revoke
+          ? current.archived?.filter((x) => x.id !== target?.id)
+          : [
+              ...(current.archived ?? []),
+              ...(current.shared && current.shared.id !== data.id
+                ? [{ id: current.shared.id, secret: current.shared.secret }]
+                : []),
+            ],
         shared: revoke
-          ? undefined
+          ? current.shared?.id === target?.id
+            ? undefined
+            : current.shared
           : {
               id: data.id,
               secret: data.secret,
+              card: data.card,
+              expires: data.expires,
               recipe,
               url: origin + "/c/" + data.id,
             },
@@ -255,7 +293,7 @@ export function Send({ s, save, session, exit }: Page) {
         title="Share challenge"
         close={exit}
       />
-      <Model s={s} fighter={s.fighter} />
+      <Model s={s} fighter={s.fighter} capture={web} />
       <T face="title" size={25}>
         Can you beat {s.fighter.name}?
       </T>
@@ -293,6 +331,18 @@ export function Send({ s, save, session, exit }: Page) {
               {(!web || !!navigator.share) && (
                 <Button title="Share…" onPress={() => void share()} />
               )}
+              {web && s.shared?.card && (
+                <Button
+                  title="Save Instagram card"
+                  color={panel}
+                  onPress={() => {
+                    const a = document.createElement("a");
+                    a.download = "FlexWars.png";
+                    a.href = link.replace("/c/", "/cards/") + ".png";
+                    a.click();
+                  }}
+                />
+              )}
               {link.startsWith("https:") && (
                 <Button
                   title="Share on Facebook"
@@ -317,6 +367,17 @@ export function Send({ s, save, session, exit }: Page) {
               onPress={() => void publish()}
             />
           )}
+          {s.archived?.map((entry, i) => (
+            <Button
+              disabled={busy}
+              key={entry.id}
+              color={panel}
+              title={
+                "Revoke older link " + (i + 1) + " · " + entry.id.slice(-5)
+              }
+              onPress={() => void publish(true, entry)}
+            />
+          ))}
           {s.shared && (
             <Button
               disabled={busy}
@@ -349,6 +410,7 @@ export function Invite({
   enter,
 }: Page & { id: string; account: () => void; enter: () => void }) {
   const { u, panel, pink, muted } = useTheme();
+  const [offline, cache] = useState(false);
   const [snapshot, set] = useState<Snapshot>(),
     [error, report] = useState(""),
     [attempt, retry] = useState(0),
@@ -356,7 +418,7 @@ export function Invite({
   const conflict = locked(s) && s.journey?.id !== id;
 
   const issue =
-    s.shared?.id === id
+    s.shared?.id === id || s.archived?.some((entry) => entry.id === id)
       ? "This is your own challenge. Send the link to a friend."
       : !/^[a-f0-9]{32}$/.test(id)
         ? "Invalid challenge link."
@@ -383,6 +445,7 @@ export function Invite({
           report(body.message || "Invalid challenge.");
           return;
         }
+        cache(!!body.offline);
         set(body.snapshot);
         if (session && !conflict) {
           save(challenge(s, body.snapshot, id));
@@ -427,7 +490,10 @@ export function Invite({
           <Stats build={snapshot.build} />
           <T color={muted}>
             Three turns. Read their next move, build energy, then unleash your
-            Ultimate. Local practice.
+            Ultimate.{" "}
+            {offline
+              ? "Offline practice · Cached defense. Visibility may have changed."
+              : "Local practice."}
           </T>
           {conflict && (
             <>
@@ -457,12 +523,14 @@ export function Invite({
                   { ...s, battle: null, journey: undefined },
                   snapshot,
                   id,
+                  offline,
                 ),
               );
               enter();
             }}
           />
           {!session &&
+            !offline &&
             web &&
             /^(localhost|127\.0\.0\.1)$/.test(location.hostname) &&
             location.port !== "4188" && (
