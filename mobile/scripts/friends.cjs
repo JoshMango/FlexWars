@@ -44,6 +44,13 @@ async function run() {
     };
     const a = await user("Sora"),
       b = await user("Lynx");
+    await a.p.reload();
+    await a.p.getByLabel("Battle menu").waitFor();
+    await a.click("Social");
+    await a.click("Already registered? Sign in");
+    await a.login();
+    await a.click("Sign in");
+    await a.p.getByLabel("Sign out").waitFor();
     await b.click("Share defense with friends");
     await a.search("lynx");
     await a.click("Add friend");
@@ -66,6 +73,11 @@ async function run() {
     );
     await a.click("Social");
     await a.click("Sign out");
+    await a.p.getByLabel("Create account").waitFor();
+    await a.p.reload();
+    await a.p.getByLabel("Start tutorial").waitFor();
+    await a.click("Skip tutorial");
+    await a.click("Social");
     await a.click("Already registered? Sign in");
     await a.login();
     await a.click("Sign in");

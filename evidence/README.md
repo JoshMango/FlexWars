@@ -2,6 +2,14 @@
 
 Run commands from `mobile/`. The complete setup and duel fixtures are in the [README](../README.md). The original GitHub checkout was commit `0a83b01`. Project files outside the clone were preserved.
 
+## Animated guest opening
+
+[Android](sky-android.png) · [First strike](sky-ring-android.png) · [Topic choice](sky-choice-android.png) · [Rematch checkpoint](sky-power-android.png) · [Mobile web](sky-web.png) · [Desktop](opening-wide.png) · [Landscape](opening-landscape.png) · [Training](opening-question.png) · [Dark lightweight view](opening-quiet.png)
+
+TypeScript, ESLint, all 14 Jest tests and six Chrome scripts passed. The browser checks cover returning guests, a local sign-up, a reload with sign-in required for Social, logout, offline direct links, and replay against an unchanged save. The audio check observes browser playback events for the logo and camera movement after a gesture. With mute, reduced motion and lightweight graphics enabled, a Colors lesson completed without playback events. Physical speakers and physical phones remain untested. Expo exported the iOS bundle on Windows. No iOS device run.
+
+The local APK passed v2 signature verification with SHA-256 `329954F17459F515D8B9FB8A7982854503F873768E21B369A04A21299BC99807`. A temporary x86_64 API 36 emulator ran at 720 × 1600 and 280 dpi with airplane mode on and Wi-Fi off. Android System UI stalled during initial boot and was restarted. The first render exposed incorrect sky colors, corrected by using leading zeros on SVG gradient offsets. The installed rebuild showed the title, first attack and Trivia lesson. A force-stop and restart restored the rematch. Leaving the lesson exposed an audio cleanup crash. After moving cleanup ahead of Expo's native player release, the emulator reached the [catalog with 15 gold](sky-catalog-android.png). The final automated skip and relaunch result was unavailable after the session ended.
+
 ## Web upgrade and discovery
 
 [Five-tab navigation](light-battle-web.png) · [Replay the tutorial](menu-web.png)

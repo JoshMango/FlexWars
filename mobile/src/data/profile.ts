@@ -21,6 +21,8 @@ export type Save = {
   version: 1;
   guest: string;
   owned?: number[];
+  // Local launch preference only. Social always requires a valid session.
+  registeredHere?: boolean;
   intro?: boolean | "rematch";
   fighter: Fighter;
   defense: Defense;

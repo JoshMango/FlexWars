@@ -46,6 +46,7 @@ async function run() {
     const state = () =>
       p.evaluate(() => JSON.parse(localStorage.getItem("flexwars.v1")));
     await p.goto(root + "play.html?view=catalog");
+    await click("Skip tutorial");
     await byName("Moon Mallow").waitFor();
     await p.waitForFunction(async () =>
       (await caches.keys()).some((k) => k.startsWith("flexwars-")),
@@ -68,6 +69,7 @@ async function run() {
     await click("Battle");
     await click("Battle menu");
     await click("Play tutorial");
+    await click("Start tutorial");
     await click("Basic Attack · 3 damage");
     await click("Skip");
     for (const a of [
@@ -84,8 +86,10 @@ async function run() {
     assert.deepEqual(await state(), before);
     await ctx.setOffline(true);
     await p.goto(root + "play.html?view=social");
+    await click("Skip tutorial");
     await byName("Paste defense").waitFor();
     await p.goto(root + "play.html?view=battle");
+    await click("Skip tutorial");
     await byName("Basic Attack").waitFor();
     assert.deepEqual(await state(), before);
     console.log(

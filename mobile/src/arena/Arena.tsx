@@ -1,3 +1,5 @@
+import { flight, TourFrame } from "./flight";
+import { Cloudscape } from "./Cloudscape";
 import { Daybreak } from "./Daybreak";
 import React, { useMemo, useEffect, useState } from "react";
 import { Animated, Platform, View, StyleSheet } from "react-native";
@@ -29,6 +31,7 @@ type Scene = {
   fighters: Pair<Fighter>;
   shot?: Shot;
   studio?: boolean;
+  tour?: TourFrame;
   orbit?: React.RefObject<{ yaw: number; pitch: number }>;
   light?: boolean;
   reduced: boolean;
@@ -224,11 +227,12 @@ function useRig(
   useDispose(rig.root);
   return rig;
 }
-function useDispose(root: T.Group) {
+function useDispose(root?: T.Group) {
   useEffect(
     () => () =>
-      root.traverse((m) => {
+      root?.traverse((m) => {
         if (m instanceof T.Mesh) {
+          if (m instanceof T.InstancedMesh) m.dispose();
           m.geometry.dispose();
           m.material.dispose();
         }
@@ -251,11 +255,19 @@ function World({
   orbit,
   result,
   light,
+  tour,
 }: Scene) {
   const left = useRig(a, light),
     right = useRig(b, light);
   const platform = useMemo(() => stage(light), [light]);
   useDispose(platform);
+  const guided = !!tour;
+  const travel = useMemo(
+    () => (guided ? flight(!!light) : null),
+    [guided, light],
+  );
+  useDispose(travel?.root);
+
   useFrame(({ camera, clock, size }) => {
     const time = reduced ? 0 : clock.elapsedTime;
     const t = shot
@@ -277,7 +289,9 @@ function World({
     const impact = Math.max(0, 1 - Math.abs(t - 0.74) * 6);
 
     const ratio = size.width / size.height;
-    const spread = Math.min(2.05, Math.max(1.45, ratio * 1.25));
+    const spread = tour
+      ? Math.min(2.3, Math.max(1.46, (tour.w / tour.h) * 1.15))
+      : Math.min(2.05, Math.max(1.45, ratio * 1.25));
     const lunge =
       shot?.move === "basic"
         ? Math.pow(
@@ -350,7 +364,7 @@ function World({
         : side * (-spread + (dead ? 1.19 : 0) + (active ? lunge : 0));
 
       const drift =
-        studio || result
+        studio || result || tour
           ? 0
           : Math.sin(time * 1.85 + side) * 0.31 * (1 - focus);
       rig.root.position.z =
@@ -376,6 +390,23 @@ function World({
       rig.fire(t, side, spread, active && charged && !studio);
       if (active) rig.root.rotation.y += yaw * focus;
     });
+    if (tour && travel)
+      travel.frame(
+        cam,
+        size.width,
+        size.height,
+        tour,
+        time,
+        reduced,
+        left,
+        right,
+        platform,
+        !!a.form?.startsWith("Tall"),
+        focus,
+        shot?.actor ?? 0,
+        impact,
+        !!shot,
+      );
   });
   return (
     <>
@@ -386,6 +417,7 @@ function World({
         position={[-4, 7, 4]}
       />
       <directionalLight color="#ffa7e5" intensity={4} position={[2, 4, -3]} />
+      {travel && <primitive object={travel.root} />}
       <primitive object={platform} />
       <primitive object={left.root} />
       {!studio && <primitive object={right.root} />}
@@ -522,7 +554,22 @@ export function Arena(props: Scene & { height: number; lite: boolean }) {
     return () => burst.stop();
   }, [glow, shot, props.reduced]);
   const [failed, set] = useState(false);
-  const fallback = <Lite {...props} />;
+  const view = props.tour;
+  const fallback = view ? (
+    <View
+      style={{
+        position: "absolute",
+        top: view.y - view.h / 2,
+        left: view.x - view.w / 2,
+        width: view.w,
+        height: view.h,
+      }}
+    >
+      <Lite {...props} studio={view.step !== 0 && view.step !== 5} />
+    </View>
+  ) : (
+    <Lite {...props} />
+  );
   return (
     <View
       onLayout={({ nativeEvent: { layout } }) =>
@@ -530,7 +577,18 @@ export function Arena(props: Scene & { height: number; lite: boolean }) {
       }
       style={{ height: props.height, overflow: "hidden" }}
     >
-      {props.light ? <Daybreak aspect={aspect} /> : <Sky aspect={aspect} />}
+      {view ? (
+        <Cloudscape
+          light={!!props.light}
+          aspect={aspect}
+          step={view.step}
+          reduced={props.reduced}
+        />
+      ) : props.light ? (
+        <Daybreak aspect={aspect} />
+      ) : (
+        <Sky aspect={aspect} />
+      )}
       {props.lite || failed ? (
         fallback
       ) : (

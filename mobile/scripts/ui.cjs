@@ -104,6 +104,7 @@ async function main() {
     await click("Dark mode");
     await click("Close");
     await page.reload();
+    await click("Skip tutorial");
     await ready();
     assert.equal((await state()).settings.light, false);
     await snap("battle-web");
@@ -118,6 +119,7 @@ async function main() {
     await click("Dark mode");
     await click("Close");
     await page.reload();
+    await click("Skip tutorial");
     await ready();
     assert.equal((await state()).settings.light, false);
     async function quick() {
@@ -161,6 +163,7 @@ async function main() {
     await page.getByText("FIGHTER LAB").scrollIntoViewIfNeeded();
     await snap("create-web");
     await page.reload();
+    await click("Skip tutorial");
     await click("Rematch");
     await ready();
     await click("Toggle double speed");
@@ -217,6 +220,7 @@ async function main() {
     assert.equal((await state()).inbox.length, 1);
     await click("Close replay");
     await page.reload();
+    await click("Skip tutorial");
     await page.getByLabel("Battle menu", { exact: true }).waitFor();
     await click("Fight record");
     await click("Defense replay against Kiwi");
@@ -249,6 +253,7 @@ async function main() {
     await click(first.options[(first.answer + 1) % 3]);
     assert.equal((await state()).train.score, 0);
     await page.reload();
+    await click("Skip tutorial");
     await click("Train");
     await click("Next task");
     assert.equal((await state()).train.index, 1);

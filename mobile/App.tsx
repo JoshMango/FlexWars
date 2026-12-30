@@ -80,16 +80,20 @@ function Game() {
     [s],
   );
   const [session, connect] = useState<Session>();
-  const [tab, go] = useState<Route>(() => {
+  const [destination] = useState(() => {
     const view =
       Platform.OS === "web"
         ? new URLSearchParams(window.location.search).get("view")
         : null;
     return (
       [...tabs, "Tutorial" as const].find((k) => k.toLowerCase() === view) ??
-      (s.intro ? "Tutorial" : "Battle")
+      "Battle"
     );
   });
+  const [tab, go] = useState<Route>(
+    s.registeredHere ? destination : "Tutorial",
+  );
+  const [launching, setLaunching] = useState(!s.registeredHere);
   const [last, back] = useState<Route>("Battle");
   const [record, select] = useState<Match>();
   const exit = () => go(last);
@@ -149,7 +153,10 @@ function Game() {
     return (
       <Theme.Provider value={palette}>
         <FeedbackProvider s={s}>
-          <SafeAreaView style={{ flex: 1, backgroundColor: bg }}>
+          <SafeAreaView
+            edges={tab === "Catalog" ? undefined : ["left", "right"]}
+            style={{ flex: 1, backgroundColor: bg }}
+          >
             <StatusBar
               barStyle={palette.light ? "dark-content" : "light-content"}
             />
@@ -165,10 +172,18 @@ function Game() {
                   if (tab === "Practice") go("Train");
                   else {
                     if (s.intro) save({ ...s, intro: false });
-                    go("Battle");
+                    go(
+                      launching && destination !== "Tutorial"
+                        ? destination
+                        : "Battle",
+                    );
+                    setLaunching(false);
                   }
                 }}
-                catalog={() => go("Catalog")}
+                catalog={() => {
+                  setLaunching(false);
+                  go("Catalog");
+                }}
               />
             )}
           </SafeAreaView>
@@ -282,7 +297,14 @@ function Game() {
                     s={s}
                     save={save}
                     session={session}
-                    set={connect}
+                    set={(active) => {
+                      connect(active);
+                      if (!!active !== !!ref.current.registeredHere)
+                        save((current) => ({
+                          ...current,
+                          registeredHere: !!active,
+                        }));
+                    }}
                     enter={() => go("Battle")}
                   />
                 ) : tab === "Create" ? (

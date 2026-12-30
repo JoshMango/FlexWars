@@ -1,5 +1,5 @@
 import { useAudioPlayer } from "expo-audio";
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { Shot } from "./Arena";
 import { Round, Move } from "../game/duel";
 import { Save } from "../data/profile";
@@ -27,7 +27,8 @@ export function usePlayback(settings: Save["settings"]) {
   const [sequence, set] = useState<(Shot & Cue)[]>([]);
   const shot = sequence[0];
   const { fast, reduced, mute } = settings;
-  useEffect(() => {
+  // Pause before Expo releases native players in its passive unmount effect.
+  useLayoutEffect(() => {
     const cue = shot;
     if (!cue) return;
     const length = cue.length;

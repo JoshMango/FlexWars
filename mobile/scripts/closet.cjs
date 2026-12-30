@@ -23,25 +23,47 @@ async function test() {
     const get = (k) => p.getByLabel(k, { exact: true });
     const tap = async (k) => get(k).click();
     const snap = async (k) => {
-      await p.waitForTimeout(850);
+      await p.waitForTimeout(
+        k.startsWith("opening") || k === "welcome" ? 1480 : 850,
+      );
       await p.screenshot({ path: "test-results/" + k + ".png" });
     };
     const state = () =>
       p.evaluate(() => JSON.parse(localStorage.getItem("flexwars.v1")));
     await p.goto("http://127.0.0.1:" + server.address().port);
     await get("Skip tutorial").waitFor();
+    await get("Start tutorial").waitFor();
     await snap("welcome");
+    await tap("Replay entrance");
+    await tap("Mute sound");
+    await get("Enable sound").waitFor();
+    assert.equal((await state()).settings.mute, true);
+    await tap("Enable sound");
+    await p.setViewportSize({ width: 320, height: 568 });
+    await snap("opening-small");
+    await p.setViewportSize({ width: 1440, height: 900 });
+    await snap("opening-wide");
+    await p.setViewportSize({ width: 812, height: 375 });
+    await snap("opening-landscape");
+    await p.setViewportSize({ width: 390, height: 844 });
+    await tap("Start tutorial");
+    await snap("opening-ring");
     await tap("Basic Attack · 3 damage");
     await tap("Skip");
+    await snap("opening-topic");
     await tap("Trivia");
+    await snap("opening-question");
     await tap("A frog");
     await tap("A bee");
     await tap("Mars");
     await tap("Three");
     assert.equal((await state()).gold, 15);
     await p.reload();
+    await tap("Resume tutorial");
+    await snap("opening-rematch");
     await tap("Basic Attack · 6 damage");
     await tap("Skip");
+    await snap("opening-win");
     await tap("Explore catalog");
     await get("Berry Bounce").waitFor();
     assert.equal((await state()).xp, 30);
@@ -98,6 +120,9 @@ async function test() {
     await get("Rematch").waitFor();
     assert.equal((await state()).matches[0].player.outfit.Head, 1);
     await p.reload();
+    await get("Start tutorial").waitFor();
+    await snap("opening-tall");
+    await tap("Skip tutorial");
     await tap("Train");
     await tap("Power practice");
     await tap("Basic Attack · 6 damage");

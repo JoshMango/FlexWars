@@ -500,5 +500,14 @@ export function build(f: Omit<Fighter, "signature" | "name">, light = false) {
     guard.visible = skill;
     guard.rotation.z = time * 0.55;
   }
-  return { root, pose, fire };
+  // Keep the shadow on the pad while Pip springs up and waves.
+  function greet(weight: number, time: number, jump: number) {
+    body.position.y += jump;
+    body.rotation.z += weight * 0.08 * Math.sin(time * 2);
+    head.rotation.z += weight * 0.1;
+    arms[1].rotation.z += weight * (1.96 + 0.38 * Math.sin(time * 6));
+    arms[1].rotation.x -= weight * 0.32;
+    arms[0].rotation.z -= weight * 0.56;
+  }
+  return { root, pose, fire, greet };
 }

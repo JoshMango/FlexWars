@@ -3,6 +3,8 @@ const { Buffer } = require("node:buffer");
 const fs = require("node:fs");
 fs.mkdirSync("assets", { recursive: true });
 for (const [name, duration, frequency] of [
+  ["splash", 1.05, 280],
+  ["swoop", 0.48, 135],
   ["pop", 0.095, 490],
   ["put", 0.19, 360],
   ["reward", 0.42, 670],
@@ -34,6 +36,30 @@ for (const [name, duration, frequency] of [
     const t = i / rate,
       p = i / n;
     noise = noise * 0.76 + 0.24 * (seed / 2147483648 - 1);
+    if (name === "splash" || name === "swoop") {
+      // Air rush, then staggered drops with a quick upward pitch bend.
+      const drops =
+        name === "splash"
+          ? [0.035, 0.15, 0.23, 0.445, 0.49, 0.68, 0.77]
+          : [0.21, 0.29];
+      let sample =
+        noise *
+        (name === "splash" ? 0.19 : 0.68) *
+        Math.sin(Math.PI * Math.sqrt(p)) ** 3;
+      drops.forEach((start, j) => {
+        const x = (t - start) / (j % 2 ? 0.14 : 0.225);
+        if (x < 0 || x > 1) return;
+        const phase =
+          (frequency + ((j * 193) % 401)) * (t - start) * (0.78 + 0.54 * x);
+        sample +=
+          Math.sin(2 * Math.PI * phase) *
+          0.39 *
+          Math.min(1, x * 27) *
+          (1 - x) ** 3;
+      });
+      buf.writeInt16LE(Math.round(sample * 27000), 44 + i * 2);
+      continue;
+    }
     const hit = Math.sin(
       6.283 * frequency * (t + 0.021 * (1 - Math.exp(-80 * t))),
     );

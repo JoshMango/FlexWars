@@ -33,6 +33,7 @@ async function run() {
       await page.screenshot({ path: folder + "/" + name + ".png" });
     };
     await page.goto(url);
+    await page.getByLabel("Start tutorial").waitFor();
     await click("Skip tutorial");
     await page.waitForFunction(
       () => !!navigator.serviceWorker.controller,
@@ -58,6 +59,7 @@ async function run() {
     page = await context.newPage();
     const response = await page.goto(url);
     assert(response.fromServiceWorker());
+    await click("Skip tutorial");
     await page.getByLabel("Basic Attack", { exact: true }).first().waitFor();
     assert.deepEqual(await state(), before);
     const media = await page.evaluate(async () => {
@@ -75,7 +77,7 @@ async function run() {
         document.fonts.check("18px title"),
       ];
     });
-    assert.deepEqual(media, [3, 8, 206, 8, true]);
+    assert.deepEqual(media, [3, 10, 206, 8, true]);
     await click("Basic Attack");
     await click("Skip");
     await click("Ultimate");
@@ -97,6 +99,7 @@ async function run() {
     await click("Light mode");
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload();
+    await click("Skip tutorial");
     await page.getByLabel("Rematch").waitFor();
     let profile = await state();
     assert.equal(profile.settings.light, true);
@@ -126,6 +129,7 @@ async function run() {
     await click("Skill");
     await click("Skip");
     await page.reload();
+    await click("Skip tutorial");
     await page.getByLabel("Basic Attack", { exact: true }).first().waitFor();
     assert.equal((await state()).battle.log.length, 1);
     await click("Basic Attack");
