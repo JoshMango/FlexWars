@@ -73,7 +73,7 @@ export function Welcome({
   const replay = !practice && !s.intro;
   const q = lessons[lesson][step - 2],
     earned = Math.max(0, Math.min(3, step - 2)) * 10;
-  const xp = practice ? s.xp : earned,
+  const xp = practice ? s.lifetime : earned,
     hit = power(xp),
     hp = practice ? 12 : 6;
   const won = step === 6 && hit >= hp && !busy;
@@ -262,7 +262,7 @@ export function Welcome({
                   </View>
                 )}
                 <Arrival key={xp} y={-26}>
-                  <T color={xp ? accent : muted}>{xp} XP</T>
+                  <T color={xp ? accent : muted}>{xp} Points</T>
                 </Arrival>
               </View>
               <Arrival
@@ -302,7 +302,7 @@ export function Welcome({
                         3 damage. Let’s double it!
                       </T>
                       <T>
-                        Pick a topic. Each correct answer adds 10 XP and one
+                        Pick a topic. Each correct answer adds 10 Points and one
                         point of practice power.
                       </T>
                       {(Object.keys(lessons) as Lesson[]).map((k) => (
@@ -363,11 +363,11 @@ export function Welcome({
                       </T>
                       <T>
                         {practice
-                          ? "Every 10 XP adds 1 damage, up to 12."
+                          ? "Every 10 Points adds 1 damage, up to 12."
                           : replay
                             ? "Three correct answers double your practice damage. Try the same attack again."
-                            : "You earned 30 XP and 15 gold. Try that same attack again!"}{" "}
-                        Exhibition and friend battles stay equal.
+                            : "You earned 30 Points. Try that same attack again!"}{" "}
+                        Level up in My Pip for friend battles.
                       </T>
                       <Button
                         title={"Basic Attack · " + hit + " damage"}
@@ -383,7 +383,7 @@ export function Welcome({
                       <T>
                         {practice
                           ? "You landed " + hit + " damage in one round."
-                          : "Twice the punch! Pick a body and mix pieces from eight collections."}
+                          : "Twice the punch! Mix pieces from eight collections."}
                       </T>
                       <Button
                         title={practice ? "Try again" : "Explore catalog"}

@@ -48,18 +48,24 @@ export const lessons = {
   ],
 };
 export type Lesson = keyof typeof lessons;
-export function power(xp: number) {
-  return kit.basic.power + Math.min(9, Math.floor(xp / 10));
+export function power(lifetime: number) {
+  return kit.basic.power + Math.min(9, Math.floor(lifetime / 10));
 }
 export function finishIntro(s: Save, lesson: Lesson): Save {
   if (s.intro !== true) return s;
   return {
     ...s,
     intro: "rematch",
-    xp: s.xp + 30,
-    gold: s.gold + 15,
+    lifetime: s.lifetime + 30,
+    points: s.points + 30,
     receipts: [
-      { id: s.receipts.length + 1, score: 3, mode: lesson, xp: 30, gold: 15 },
+      {
+        id: s.receipts.length + 1,
+        score: 3,
+        mode: lesson,
+        lifetime: 30,
+        points: 30,
+      },
       ...s.receipts,
     ],
   };

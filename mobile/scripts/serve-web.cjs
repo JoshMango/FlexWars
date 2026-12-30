@@ -13,7 +13,8 @@ const types = {
   ".wav": "audio/wav",
   ".txt": "text/plain",
 };
-function createServer(accounts) {
+function createServer(accounts, file) {
+  const invites = require("./invitations.cjs").invitations(file);
   if (!fs.existsSync(path.join(dir, "sw.js")))
     throw Error("Run npm run build:web first.");
   function inventory() {
@@ -25,7 +26,7 @@ function createServer(accounts) {
     );
   }
   let files = inventory();
-  return http.createServer((req, res) => {
+  const server = http.createServer((req, res) => {
     if (accounts && req.url === "/social") return accounts.handle(req, res);
     let name;
     try {
@@ -33,6 +34,20 @@ function createServer(accounts) {
     } catch {
       res.writeHead(400).end();
       return;
+    }
+    if (
+      name.startsWith("/c/") ||
+      name === "/invites" ||
+      name.startsWith("/invites/")
+    ) {
+      if (name.startsWith("/c/")) files = inventory();
+      return invites.handle(
+        req,
+        res,
+        name,
+        () => fs.readFileSync(path.join(dir, "index.html"), "utf8"),
+        accounts?.identity(req),
+      );
     }
     // Rebuilds replace Metro's hashed filenames even while this server is open.
     if (["/", "/play.html", "/index.html", "/sw.js"].includes(name))
@@ -53,6 +68,8 @@ function createServer(accounts) {
         .on("error", () => res.destroy())
         .pipe(res);
   });
+  server.once("close", invites.close);
+  return server;
 }
 if (require.main === module) {
   const lan = process.argv.includes("--lan");
@@ -65,7 +82,12 @@ if (require.main === module) {
       path.join(folder, "friends.sqlite"),
     );
   }
-  createServer(accounts).listen(port, lan ? "0.0.0.0" : "127.0.0.1", () => {
+  const store = path.resolve(__dirname, "../../.cache");
+  fs.mkdirSync(store, { recursive: true });
+  createServer(
+    accounts,
+    path.join(store, lan ? "lan-invites.sqlite" : "invites.sqlite"),
+  ).listen(port, lan ? "0.0.0.0" : "127.0.0.1", () => {
     console.log("FlexWars   http://127.0.0.1:" + port);
     if (lan)
       for (const net of Object.values(os.networkInterfaces()).flat()) {

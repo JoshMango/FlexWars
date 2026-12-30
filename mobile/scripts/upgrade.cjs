@@ -47,6 +47,7 @@ async function run() {
       p.evaluate(() => JSON.parse(localStorage.getItem("flexwars.v1")));
     await p.goto(root + "play.html?view=catalog");
     await click("Skip tutorial");
+    await p.reload();
     await byName("Moon Mallow").waitFor();
     await p.waitForFunction(async () =>
       (await caches.keys()).some((k) => k.startsWith("flexwars-")),
@@ -59,12 +60,11 @@ async function run() {
       return !r.installing && !r.waiting;
     });
     await p.goto(root);
-    await click("Skip tutorial");
     await click("Skill");
     await click("Skip");
     const before = await state();
     assert.equal(before.battle.log.length, 1);
-    await click("Catalog");
+    await click("Shop");
     await click("Done");
     await click("Battle");
     await click("Battle menu");
@@ -86,10 +86,8 @@ async function run() {
     assert.deepEqual(await state(), before);
     await ctx.setOffline(true);
     await p.goto(root + "play.html?view=social");
-    await click("Skip tutorial");
     await byName("Paste defense").waitFor();
     await p.goto(root + "play.html?view=battle");
-    await click("Skip tutorial");
     await byName("Basic Attack").waitFor();
     assert.deepEqual(await state(), before);
     console.log(

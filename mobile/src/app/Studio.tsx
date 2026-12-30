@@ -100,7 +100,7 @@ export function Studio({ s, save, catalog }: Screen & { catalog: () => void }) {
               }}
             />
           </View>
-          <Button title="Open catalog" icon="Create" onPress={catalog} />
+          <Button title="Open shop" icon="Create" onPress={catalog} />
           {(busy || staticPreview) && (
             <T color={light ? ink : colors[f.color]} size={22} face="italic">
               {f.signature} · {f.effect}
@@ -151,10 +151,10 @@ export function Studio({ s, save, catalog }: Screen & { catalog: () => void }) {
           </View>
         ) : (
           <Button
-            title="Buy Solar shades · 15 gold"
+            title="Buy Solar shades · 30 Points"
             icon="coin"
             color={gold}
-            disabled={s.gold < 15}
+            disabled={s.points < 30}
             onPress={() => save(buyShades(s))}
           />
         )}

@@ -9,13 +9,13 @@ test("onboarding settles only once and leaves fair duels unchanged", () => {
   const player = finishIntro(fresh(), "Math");
   expect(finishIntro(player, "Colors")).toBe(player);
   expect([
-    player.xp,
-    player.gold,
+    player.lifetime,
+    player.points,
     player.receipts.length,
     power(0),
-    power(player.xp),
+    power(player.lifetime),
     power(1000),
-  ]).toEqual([30, 15, 1, 3, 6, 12]);
+  ]).toEqual([30, 30, 1, 3, 6, 12]);
   expect(act(player, fight(player), "basic").battle?.log[0].after[1].hp).toBe(
     9,
   );
@@ -23,18 +23,18 @@ test("onboarding settles only once and leaves fair duels unchanged", () => {
 test("every wearable can be applied and removed, purchased sets charge once", () => {
   let s = fresh();
   expect(wear(s, 6)).toBe(s);
-  s = { ...s, gold: 200 };
+  s = { ...s, points: 300 };
   for (const [id, c] of collection.entries()) {
-    const start = s.gold;
+    const start = s.points;
     s = wear(s, id);
-    expect(s.fighter.form).toBe(c.form);
+    expect(s.fighter.form).toBe("Pip");
     for (const slot of slots) {
       s = wear(s, id, slot);
       expect(s.fighter.outfit?.[slot]).toBeUndefined();
       s = wear(s, id, slot);
       expect(s.fighter.outfit?.[slot]).toBe(id);
     }
-    expect(s.gold).toBe(start - c.cost);
+    expect(s.points).toBe(start - 2 * c.cost);
   }
 });
 test("all forms round trip in shared challenges and malicious gear is rejected", () => {

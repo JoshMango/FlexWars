@@ -7,7 +7,6 @@ import {
 } from "react-native";
 import Svg, { Path, Circle, Ellipse, G } from "react-native-svg";
 import {
-  forms,
   collection,
   slots,
   Slot,
@@ -15,52 +14,38 @@ import {
   dress,
   wear,
 } from "../characters/closet";
-import { rival } from "../characters/catalog";
+import { Items } from "./Challenge";
+import { coats, rival } from "../characters/catalog";
 import { useOrbit, OrbitPad } from "../arena/Orbit";
 import { Arena } from "../arena/Arena";
 import { Pressable, Bounce } from "./feedback";
 import { T, Icon, Button, useTheme } from "./ui";
 import type { Screen } from "./Battle";
 
-function Portrait({ index }: { index: number }) {
-  const { main, trim, hair, form } = collection[index];
-  const animal = form === "Animal",
-    girl = form.includes("girl") || form === "Chibi";
+export function Portrait({
+  index,
+  plain,
+  coat = 0,
+}: {
+  index: number;
+  plain?: boolean;
+  coat?: number;
+}) {
+  const { main, trim, hair } = plain
+    ? { main: coats[coat], trim: "#fff", hair: coats[coat] }
+    : collection[index];
+
   return (
     <Svg width={84} height={76} viewBox="0 0 96 86">
       <Circle cx={48} cy={47} r={38} fill={main} opacity={0.17} />
       {[-1, 1].map((i) => (
-        <Ellipse
-          key={i}
-          cx={48 + i * 25}
-          cy={animal ? 21 : 36}
-          rx={animal ? 10 : girl ? 14 : 6}
-          ry={animal ? 19 : girl ? 15 : 9}
-          fill={hair}
-        />
+        <Ellipse key={i} cx={48 + i * 25} cy={36} rx={6} ry={9} fill={main} />
       ))}
       <Circle cx={48} cy={42} r={29} fill={hair} />
       <Path fill={main} d="M18 80 Q20 59 48 59 Q76 59 78 80 Q48 90 18 80" />
       <Path fill={trim} d="M28 65Q48 56 68 65L48 78Z" />
-      <Ellipse
-        cx={48}
-        cy={46}
-        rx={26}
-        ry={23}
-        fill={
-          animal
-            ? "#fff2df"
-            : index === 3 || index === 4
-              ? "#c87e57"
-              : "#ffdaaf"
-        }
-      />
-      {!animal && (
-        <Path
-          fill={hair}
-          d="M20 47Q13 12 49 11Q76 10 77 45L63 32L58 39L44 30L45 38L34 31Z"
-        />
-      )}
+      <Ellipse cx={48} cy={46} rx={26} ry={23} fill={coats[coat]} />
+      <Path fill="#44bd66" d="M47 22Q41 3 66 4Q63 16 47 22" />
       {[-1, 1].map((i) => (
         <G key={i}>
           <Ellipse cx={48 + i * 11} cy={48} rx={4} ry={5.5} fill="#24304b" />
@@ -74,7 +59,7 @@ function Portrait({ index }: { index: number }) {
         strokeWidth={2}
         fill="none"
       />
-      {index === 1 || index === 7 ? (
+      {plain ? null : index === 1 || index === 7 ? (
         <Ellipse
           cx={48}
           cy={12}
@@ -97,10 +82,16 @@ function Portrait({ index }: { index: number }) {
     </Svg>
   );
 }
-const sections = ["Bundles", "Body", ...slots] as const;
-export function Catalog({ s, save, done }: { done: () => void } & Screen) {
+const sections = ["Bundles", ...slots] as const;
+export function Catalog({
+  s,
+  save,
+  done,
+  studio,
+}: { studio: () => void; done: () => void } & Screen) {
   const { u, panel, bg, accent, muted, gold, light, line } = useTheme();
   const [tab, set] = useState<(typeof sections)[number]>("Bundles");
+  const [shop, select] = useState(false);
   const [preview, show] = useState<number>();
   const slot = slots.find((k) => k === tab);
   const f = s.fighter,
@@ -124,12 +115,13 @@ export function Catalog({ s, save, done }: { done: () => void } & Screen) {
       <View style={wide ? { flex: 1, justifyContent: "center" } : undefined}>
         <View style={[u.row, { paddingHorizontal: 16, paddingVertical: 7 }]}>
           <T face="title" size={28}>
-            Catalog
+            Shop
           </T>
           <View style={u.row}>
             <Icon id="coin" color={gold} />
-            <T color={gold}>{s.gold}</T>
+            <T color={gold}>{s.points} pts</T>
           </View>
+          <Button title="My Pip" color={panel} onPress={studio} />
           <Button title="Done" onPress={done} />
         </View>
         <View>
@@ -185,11 +177,11 @@ export function Catalog({ s, save, done }: { done: () => void } & Screen) {
               </Pressable>
               <Button
                 title={
-                  s.gold < price(s, preview)
-                    ? "Need " + (price(s, preview) - s.gold) + " gold"
-                    : "Buy · " + price(s, preview) + " gold"
+                  s.points < price(s, preview, slot)
+                    ? "Need " + (price(s, preview, slot) - s.points) + " Points"
+                    : "Buy · " + price(s, preview, slot) + " Points"
                 }
-                disabled={s.gold < price(s, preview)}
+                disabled={s.points < price(s, preview, slot)}
                 onPress={() => {
                   save(wear(s, preview, slot));
                   show(undefined);
@@ -200,58 +192,65 @@ export function Catalog({ s, save, done }: { done: () => void } & Screen) {
         </View>
       </View>
       <View style={{ flex: 1, minHeight: 0, paddingHorizontal: 12 }}>
-        <View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 6, paddingVertical: 6 }}
-          >
-            {sections.map((k) => (
-              <Button
-                title={k}
-                key={k}
-                color={tab === k ? accent : panel}
-                onPress={() => change(k)}
-              />
-            ))}
-          </ScrollView>
+        <View style={[u.row, { paddingVertical: 4 }]}>
+          {["Catalog", "Items"].map((label, i) => (
+            <Button
+              style={{ flex: 1 }}
+              title={label}
+              key={label}
+              color={shop === !!i ? accent : panel}
+              onPress={() => {
+                select(!!i);
+                show(undefined);
+              }}
+            />
+          ))}
         </View>
-        <ScrollView key={tab} contentContainerStyle={{ paddingBottom: 18 }}>
-          <T color={muted} size={14} style={{ paddingVertical: 8 }}>
-            {tab === "Bundles"
-              ? "Choose a full look. Mix pieces in the tabs above."
-              : tab === "Body"
-                ? "Every look fits every body."
-                : "Tap a worn piece again to take it off."}
-          </T>
-          <View
-            style={{
-              flexDirection: "row",
-              flexWrap: "wrap",
-              justifyContent: "space-between",
-              gap: 8,
-            }}
-          >
-            {tab === "Body"
-              ? forms.map((form) => (
+        {shop ? (
+          <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
+            <Items s={s} save={save} shop />
+          </ScrollView>
+        ) : (
+          <>
+            <View>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 6, paddingVertical: 6 }}
+              >
+                {sections.map((k) => (
                   <Button
-                    key={form}
-                    title={form}
-                    color={(f.form ?? "Pip") === form ? accent : panel}
-                    style={{ width: "48%" }}
-                    onPress={() => patch({ ...f, form })}
+                    title={k}
+                    key={k}
+                    color={tab === k ? accent : panel}
+                    onPress={() => change(k)}
                   />
-                ))
-              : collection.map((c, i) => {
+                ))}
+              </ScrollView>
+            </View>
+            <ScrollView key={tab} contentContainerStyle={{ paddingBottom: 18 }}>
+              <T color={muted} size={14} style={{ paddingVertical: 8 }}>
+                {tab === "Bundles"
+                  ? "Choose a full look. Mix pieces in the tabs above."
+                  : "Tap a worn piece again to take it off."}
+              </T>
+              <View
+                style={{
+                  flexDirection: "row",
+                  flexWrap: "wrap",
+                  justifyContent: "space-between",
+                  gap: 8,
+                }}
+              >
+                {collection.map((c, i) => {
                   const active = slot
                     ? f.outfit?.[slot] === i &&
                       !(slot === "Head" && f.crown) &&
                       !(slot === "Face" && f.shades)
-                    : f.form === c.form &&
-                      slots.every((k) => f.outfit?.[k] === i) &&
+                    : slots.every((k) => f.outfit?.[k] === i) &&
                       !f.crown &&
                       !f.shades;
-                  const cost = price(s, i);
+                  const cost = price(s, i, slot);
                   const label = slot
                     ? c.parts[slots.indexOf(slot as Slot)]
                     : c.name;
@@ -290,7 +289,7 @@ export function Catalog({ s, save, done }: { done: () => void } & Screen) {
                         {active
                           ? "Wearing ✓"
                           : cost
-                            ? "Set · " + cost + " gold"
+                            ? (slot ? "Piece · " : "Set · ") + cost + " Points"
                             : c.cost
                               ? "Owned"
                               : "Free"}
@@ -298,8 +297,10 @@ export function Catalog({ s, save, done }: { done: () => void } & Screen) {
                     </Pressable>
                   );
                 })}
-          </View>
-        </ScrollView>
+              </View>
+            </ScrollView>
+          </>
+        )}
       </View>
     </View>
   );

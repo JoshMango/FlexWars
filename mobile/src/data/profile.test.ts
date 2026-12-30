@@ -56,7 +56,7 @@ test.each([true, false])(
     if (!first) match();
     match();
     expect(s.matches.map((x) => x.earned)).toEqual([false, true]);
-    expect([s.xp, s.gold, s.receipts.length]).toEqual([30, 15, 1]);
+    expect([s.lifetime, s.points, s.receipts.length]).toEqual([30, 30, 1]);
   },
 );
 test("timeout, mistakes and chill", () => {
@@ -77,11 +77,11 @@ test("frozen defense survives edits and rejects illegal kits", () => {
   p = act(p, p.battle!, "ultimate");
   expect(p.crown).toBe(false);
 });
-test("gold can only buy the same item once", () => {
+test("points can only buy the same item once", () => {
   const s = fresh();
   expect(buyShades(s)).toBe(s);
-  const owned = restore(buyShades({ ...s, gold: 30 }));
-  expect(owned.gold).toBe(15);
+  const owned = restore(buyShades({ ...s, points: 30 }));
+  expect(owned.points).toBe(0);
   expect(owned.fighter.shades).toBe(true);
   expect(buyShades(owned)).toBe(owned);
   expect(

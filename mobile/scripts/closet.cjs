@@ -57,7 +57,7 @@ async function test() {
     await tap("A bee");
     await tap("Mars");
     await tap("Three");
-    assert.equal((await state()).gold, 15);
+    assert.equal((await state()).points, 30);
     await p.reload();
     await tap("Resume tutorial");
     await snap("opening-rematch");
@@ -66,37 +66,26 @@ async function test() {
     await snap("opening-win");
     await tap("Explore catalog");
     await get("Berry Bounce").waitFor();
-    assert.equal((await state()).xp, 30);
-    assert.equal((await state()).gold, 15);
+    assert.equal((await state()).lifetime, 30);
+    assert.equal((await state()).points, 30);
     await snap("closet");
     await tap("Moon Mallow");
     await snap("mallow");
     await tap("Berry Bounce");
     await snap("berry");
     await tap("Mint Circuit");
-    assert.equal((await state()).fighter.form, "Chibi");
-    await tap("Buy · 15 gold");
-    assert.equal((await state()).gold, 0);
+    assert.equal((await state()).fighter.form, "Pip");
+    await tap("Buy · 30 Points");
+    assert.equal((await state()).points, 0);
     await tap("Head");
     await tap("Berry bow");
     await tap("Berry bow");
     assert.equal((await state()).fighter.outfit.Head, undefined);
     await tap("Moon halo");
-    await tap("Body");
-    for (const k of [
-      "Chibi",
-      "Animal",
-      "Short boy",
-      "Short girl",
-      "Medium boy",
-      "Medium girl",
-      "Tall boy",
-      "Tall girl",
-    ]) {
-      await tap(k);
-      assert.equal((await state()).fighter.form, k);
-    }
-    await snap("tall");
+    assert.equal(await get("Body").count(), 0);
+    await tap("Items");
+    await get("Buy Pear heart · 20 Points").waitFor();
+    await tap("Catalog");
     await p.setViewportSize({ width: 1280, height: 800 });
     await snap("desktop-catalog");
     await p.setViewportSize({ width: 390, height: 844 });
@@ -120,9 +109,7 @@ async function test() {
     await get("Rematch").waitFor();
     assert.equal((await state()).matches[0].player.outfit.Head, 1);
     await p.reload();
-    await get("Start tutorial").waitFor();
-    await snap("opening-tall");
-    await tap("Skip tutorial");
+    await get("Battle menu").waitFor();
     await tap("Train");
     await tap("Power practice");
     await tap("Basic Attack · 6 damage");
@@ -131,7 +118,7 @@ async function test() {
     assert.equal((await state()).receipts.length, 1);
     assert.deepEqual(errors, []);
     console.log(
-      "PASS tutorial, body selection, try-on, purchase, gear, orbit, battle, reload and practice",
+      "PASS tutorial, single Pip, try-on, purchase, gear, orbit, battle, reload and practice",
     );
   } finally {
     await b.close();

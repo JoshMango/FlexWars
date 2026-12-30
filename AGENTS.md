@@ -1,6 +1,6 @@
 # FlexWars development
 
-Build the Android game in `mobile/` with Expo, React Native and strict TypeScript. Keep iOS portable. The original workspace briefs contain fragments of two designs. The current brief, [rules](README.md#combat) and [playbook](SKILLS.md) specify three independent destinations.
+Build the Android game in `mobile/` with Expo, React Native and strict TypeScript. Keep iOS portable. The original workspace briefs contain fragments of two designs. The current brief, [rules](README.md#combat) and [playbook](SKILLS.md) keep Train, Design and Battle independent across the five primary tabs.
 
 1. Keep combat deterministic and simultaneous. No training questions, deadlines, balances or renderer state in battle rules. Test the worked examples before changing the UI.
 2. Give a new guest a fully playable fighter and exhibition. Keep Basic Attack, Skill, Ultimate and automatic Reversal readable on a small phone. Preserve the local mode label.
@@ -13,7 +13,7 @@ Build the Android game in `mobile/` with Expo, React Native and strict TypeScrip
 9. Push each completed commit to the requested GitHub repository. Check the remote branch before pushing, avoid force pushes, and keep build outputs and local credentials out of Git.
 10. Keep Android and web on one game implementation. Run `npm run build:web` then `npm run test:web` for browser changes. Verify the phone layout, wide layout, offline reopen and portable file. Check upgrades with older tabs still open and ensure tutorial replay preserves progress. Keep LAN access opt-in and public deployment separate.
 
-11. Keep new cosmetics original or based on supplied source assets. Keep collection IDs stable, test all body presets and never charge for a preview. Open the skippable tour for new and returning guests. Preserve the requested destination on skip, limit the payout to one completion and isolate practice power from exhibition and friend battles. Keep registration preferences separate from authorization.
-12. Keep test accounts on loopback. No credential entry on plain HTTP LAN previews. Verify that only accepted friends can access a shared snapshot. External sign-in, contact imports and publication require separate integration and authorization.
+11. Preserve original Pip designs and collection IDs. Only historical replays and old codes may use retired forms. Show the ordinary tutorial once, with voluntary replay. Resolve challenges first and persist each checkpoint. Keep Points exclusive to settled training. Preserve duel.v1 and freeze pip.v2 builds at kickoff.
+12. Keep test accounts on loopback. No credential entry on plain HTTP LAN previews. Verify that only accepted friends can access friends-only snapshots. Test opt-in public visibility, invitation access, blocking and withdrawal separately. External sign-in, contact imports and publication require separate integration and authorization.
 
 The root workspace briefs remain available outside this clone. Keep these repository instructions, the README and SKILLS in sync with the application.

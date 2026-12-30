@@ -1,10 +1,13 @@
+import type { Journey } from "../game/challenge";
+import type { Build, Perk } from "../game/duel";
 import type { Lesson } from "../game/lesson";
 import { Defense, Fighter, rival, starter } from "../characters/catalog";
 import { Move, Pair, resolve, Round, start, vesper } from "../game/duel";
 import { answer, begin, Mode, SetState } from "../training/sets";
 export type Match = {
   id: number;
-  mode: "exhibition" | "local defense";
+  mode: "exhibition" | "local defense" | "challenge" | "practice";
+  builds?: Pair<Build>;
   player: Fighter;
   enemy: Defense;
   log: Round[];
@@ -14,11 +17,20 @@ type Receipt = {
   id: number;
   score: number;
   mode: Mode | Lesson;
-  xp: number;
-  gold: number;
+  lifetime: number;
+  points: number;
 };
 export type Save = {
   version: 1;
+  schema: 2;
+  level: number;
+  perks: Perk[];
+  equipped?: Perk;
+  journey?: Journey;
+  completed: string[];
+  shared?: { id: string; secret: string; recipe: string; url: string };
+  pieces?: string[];
+  revision: number;
   guest: string;
   owned?: number[];
   // Local launch preference only. Social always requires a valid session.
@@ -30,8 +42,8 @@ export type Save = {
   inbox?: { code: string; match: Match }[];
   train: SetState | null;
   receipts: Receipt[];
-  xp: number;
-  gold: number;
+  lifetime: number;
+  points: number;
   crown: boolean;
   shadesOwned?: boolean;
   wins?: number;
@@ -48,6 +60,11 @@ export type Save = {
 export function fresh(): Save {
   return {
     version: 1,
+    schema: 2,
+    level: 1,
+    perks: [],
+    completed: [],
+    revision: 0,
     intro: true,
     guest: "Guest-" + Math.random().toString(36).slice(2, 7),
     fighter: starter,
@@ -58,8 +75,8 @@ export function fresh(): Save {
     },
     train: null,
     receipts: [],
-    xp: 0,
-    gold: 0,
+    lifetime: 0,
+    points: 0,
     crown: false,
     matches: [],
     battle: null,
@@ -90,7 +107,7 @@ export function act(s: Save, m: Match, move: Move): Save {
     return s;
   const i = m.log.length;
   const pair: Pair<Move> = [move, m.enemy.plan[i]];
-  const r = resolve(m.log[i - 1]?.after ?? start(), pair, i + 1);
+  const r = resolve(m.log[i - 1]?.after ?? start(m.builds), pair, i + 1);
   const earned = !!r.result && !s.crown && m.mode === "exhibition";
   const next = { ...m, earned, log: [...m.log, r] };
   return {
@@ -111,15 +128,15 @@ export function submit(s: Save, value: number, now: number): Save {
   if (t === s.train) return s;
   if (t.index !== 2) return { ...s, train: t };
   const { score, mode } = t;
-  const xp = score * 10,
-    gold = score * 5;
+  const lifetime = score * 10,
+    points = score * 10;
   return {
     ...s,
-    xp: s.xp + xp,
-    gold: s.gold + gold,
+    lifetime: s.lifetime + lifetime,
+    points: s.points + points,
     train: t,
     receipts: [
-      { id: s.receipts.length + 1, score, mode, xp, gold },
+      { id: s.receipts.length + 1, score, mode, lifetime, points },
       ...s.receipts,
     ],
   };
@@ -142,11 +159,11 @@ export function nextTask(s: Save, now: number): Save {
   };
 }
 export function buyShades(s: Save): Save {
-  if (s.shadesOwned || s.gold < 15) return s;
+  if (s.shadesOwned || s.points < 30) return s;
   return {
     ...s,
     shadesOwned: true,
-    gold: s.gold - 15,
+    points: s.points - 30,
     fighter: { ...s.fighter, shades: true },
   };
 }

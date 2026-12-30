@@ -45,7 +45,7 @@ export function FeedbackProvider({
   useEffect(() => {
     const old = last.current;
     if (
-      s.xp > old.xp ||
+      s.lifetime > old.lifetime ||
       (s.crown && !old.crown) ||
       (s.wins !== old.wins && s.wins)
     )

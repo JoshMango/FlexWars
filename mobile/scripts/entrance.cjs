@@ -49,6 +49,8 @@ async function run() {
     await tap("Settings");
     for (const key of ["Dark mode", "mute", "reduced", "lite"]) await tap(key);
     await p.reload();
+    await tap("Battle menu");
+    await tap("Play tutorial");
     await by("Enable sound").waitFor();
     assert.equal(await by("Replay entrance").count(), 0);
     assert.equal(await p.locator("canvas").count(), 0);

@@ -1,9 +1,20 @@
+import {
+  Coach,
+  Invite,
+  Send,
+  linkId,
+  Model,
+  Items,
+  Upgrades,
+} from "./src/app/Challenge";
+import { migrate, landing } from "./src/game/challenge";
 import { Social, Session } from "./src/app/Social";
 import { Catalog } from "./src/app/Catalog";
 import { Welcome } from "./src/app/Welcome";
 import { Pressable, FeedbackProvider } from "./src/app/feedback";
 import React, { useCallback, useState, useRef } from "react";
 import {
+  Linking,
   View,
   StatusBar,
   ScrollView,
@@ -21,6 +32,7 @@ import { Train } from "./src/app/Train";
 import { Studio } from "./src/app/Studio";
 import { Log } from "./src/app/Log";
 import {
+  Button,
   Action,
   T,
   Icon,
@@ -36,9 +48,16 @@ import {
   BrowserOptions,
   TemporarySaveWarning,
 } from "./src/app/browser";
-const tabs = ["Train", "Battle", "Create", "Catalog", "Social"] as const;
+const tabs = ["Train", "Battle", "Shop", "Leaderboard", "Social"] as const;
 type Route =
   | (typeof tabs)[number]
+  | "Invite"
+  | "Coach"
+  | "Share"
+  | "Create"
+  | "Friends"
+  | "Public"
+  | "Account"
   | "Settings"
   | "Record"
   | "Replay"
@@ -47,7 +66,7 @@ type Route =
 function load(): Save {
   const data = read();
   if (data) {
-    const profile = JSON.parse(data);
+    const profile = migrate(JSON.parse(data));
     if (profile.version !== 1) throw Error("Unknown save format");
     profile.settings.light ??= true;
     return profile;
@@ -67,8 +86,19 @@ function Game() {
   const save = useCallback(
     (update: Save | ((current: Save) => Save)) => {
       if (typeof update !== "function" && ref.current !== s) return;
-      const next = typeof update === "function" ? update(ref.current) : update;
+      const value = typeof update === "function" ? update(ref.current) : update;
+      if (value === ref.current) return;
+      const next = { ...value, revision: ref.current.revision + 1 };
       try {
+        if (Platform.OS === "web") {
+          const raw = read();
+          if (raw && (JSON.parse(raw).revision ?? 0) !== ref.current.revision) {
+            const latest = migrate(JSON.parse(raw));
+            ref.current = latest;
+            set(latest);
+            return;
+          }
+        }
         write(JSON.stringify(next));
         ref.current = next;
         set(next);
@@ -80,23 +110,84 @@ function Game() {
     [s],
   );
   const [session, connect] = useState<Session>();
-  const [destination] = useState(() => {
+
+  const [pip, page] = useState<"Design" | "Level Up" | "Build">("Design");
+  const [ready, mark] = useState(Platform.OS === "web");
+  const [pending, invite] = useState<string | undefined>(() =>
+    Platform.OS === "web" ? linkId(location.href) : undefined,
+  );
+  const [tab, go] = useState<Route>(() => {
     const view =
       Platform.OS === "web"
-        ? new URLSearchParams(window.location.search).get("view")
+        ? new URLSearchParams(location.search).get("view")
         : null;
-    return (
-      [...tabs, "Tutorial" as const].find((k) => k.toLowerCase() === view) ??
-      "Battle"
-    );
+    const route =
+      view === "catalog"
+        ? "Shop"
+        : [...tabs, "Create" as const, "Tutorial" as const].find(
+            (k) => k.toLowerCase() === view,
+          );
+    return pending !== undefined
+      ? "Invite"
+      : landing(s) === "Battle"
+        ? (route ?? "Battle")
+        : landing(s);
   });
-  const [tab, go] = useState<Route>(
-    s.registeredHere ? destination : "Tutorial",
-  );
-  const [launching, setLaunching] = useState(!s.registeredHere);
+  React.useEffect(() => {
+    if (Platform.OS === "web") {
+      const update = () => {
+        const id = linkId(location.href);
+        invite(id);
+        go(id === undefined ? landing(ref.current) : "Invite");
+      };
+      const sync = (e: StorageEvent) => {
+        if (e.key === "flexwars.v1" && e.newValue) {
+          const latest = migrate(JSON.parse(e.newValue));
+          ref.current = latest;
+          set(latest);
+        }
+      };
+      window.addEventListener("popstate", update);
+      window.addEventListener("storage", sync);
+      return () => {
+        window.removeEventListener("popstate", update);
+        window.removeEventListener("storage", sync);
+      };
+    }
+    const handle = ({ url }: { url: string }) => {
+      const id = linkId(url);
+      if (id !== undefined) {
+        invite(id);
+        go("Invite");
+      }
+    };
+    const sub = Linking.addEventListener("url", handle);
+    Linking.getInitialURL()
+      .then((url) => {
+        if (url) handle({ url });
+      })
+      .catch(() => {})
+      .finally(() => mark(true));
+    return () => sub.remove();
+  }, []);
+  const clearLink = useCallback(() => {
+    if (
+      Platform.OS === "web" &&
+      location.protocol !== "file:" &&
+      location.pathname.startsWith("/c/")
+    )
+      history.replaceState(null, "", "/");
+    invite(undefined);
+  }, []);
+  const accept = useCallback(() => {
+    clearLink();
+    go(landing(ref.current));
+  }, [clearLink]);
+  const [celebrate, cheer] = useState(false);
   const [last, back] = useState<Route>("Battle");
   const [record, select] = useState<Match>();
   const exit = () => go(last);
+  if (!ready) return <View style={{ flex: 1, backgroundColor: bg }} />;
   function open(page: Route) {
     if (
       tab === "Battle" ||
@@ -126,8 +217,12 @@ function Game() {
             accessibilityRole="tab"
             accessibilityLabel={k}
             accessibilityState={{ selected: active }}
-            onPress={() => go(k)}
-            style={[styles.item, active && { backgroundColor: accent }]}
+            onPress={() => go(k === "Battle" && s.journey ? landing(s) : k)}
+            style={[
+              styles.item,
+              k === "Leaderboard" && { flex: 1.65 },
+              active && { backgroundColor: accent },
+            ]}
           >
             {wide && <Icon id={k} color={c} size={18} />}
             <T
@@ -149,20 +244,31 @@ function Game() {
       {error && <T color={pink}>Storage unavailable. Free space and retry.</T>}
     </>
   );
-  if (tab === "Tutorial" || tab === "Catalog" || tab === "Practice")
+  if (tab === "Tutorial" || tab === "Shop" || tab === "Practice")
     return (
       <Theme.Provider value={palette}>
         <FeedbackProvider s={s}>
           <SafeAreaView
-            edges={tab === "Catalog" ? undefined : ["left", "right"]}
+            edges={tab === "Shop" ? undefined : ["left", "right"]}
             style={{ flex: 1, backgroundColor: bg }}
           >
             <StatusBar
               barStyle={palette.light ? "dark-content" : "light-content"}
             />
             {warnings}
-            {tab === "Catalog" ? (
-              <Catalog s={s} save={save} done={() => go("Create")} />
+            {tab === "Shop" ? (
+              <Catalog
+                s={s}
+                save={save}
+                studio={() => go("Create")}
+                done={() => {
+                  if (s.journey?.stage === "design") {
+                    save({ ...s, battle: null, journey: undefined });
+                    cheer(true);
+                  }
+                  go("Battle");
+                }}
+              />
             ) : (
               <Welcome
                 s={s}
@@ -172,17 +278,11 @@ function Game() {
                   if (tab === "Practice") go("Train");
                   else {
                     if (s.intro) save({ ...s, intro: false });
-                    go(
-                      launching && destination !== "Tutorial"
-                        ? destination
-                        : "Battle",
-                    );
-                    setLaunching(false);
+                    go("Battle");
                   }
                 }}
                 catalog={() => {
-                  setLaunching(false);
-                  go("Catalog");
+                  go("Shop");
                 }}
               />
             )}
@@ -205,6 +305,7 @@ function Game() {
             studio={() => go("Create")}
             open={open}
             navigation={navigation}
+            celebrate={celebrate}
             warnings={warnings}
           />
         </FeedbackProvider>
@@ -246,12 +347,12 @@ function Game() {
                   WARS
                 </T>
               </T>
-              {wide && navigation}
+              {wide && tab !== "Invite" && navigation}
               <View style={[u.row, { gap: wide ? 10 : 1 }]}>
                 <View style={[u.row, { marginRight: 7, gap: 5 }]}>
                   <Icon id="coin" color={gold} size={18} />
                   <T color={gold} face="title" size={18}>
-                    {s.gold}
+                    {s.points} pts
                   </T>
                 </View>
                 <Action
@@ -279,7 +380,7 @@ function Game() {
                         flexGrow: 1,
                         justifyContent: "center",
                         paddingVertical: 24,
-                        ...(tab === "Record" || tab === "Settings"
+                        ...(!["Train", "Create"].includes(tab)
                           ? {
                               width: "100%",
                               alignSelf: "center",
@@ -292,13 +393,51 @@ function Game() {
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
               >
-                {tab === "Social" ? (
+                {tab === "Share" ? (
+                  <Send
+                    s={s}
+                    save={save}
+                    session={session}
+                    exit={() => go("Battle")}
+                  />
+                ) : tab === "Invite" ? (
+                  <Invite
+                    key={pending}
+                    id={pending ?? ""}
+                    s={s}
+                    save={save}
+                    session={session}
+                    enter={accept}
+                    account={() => go("Account")}
+                    exit={accept}
+                  />
+                ) : tab === "Coach" ? (
+                  <Coach
+                    s={s}
+                    save={save}
+                    finish={() => go("Battle")}
+                    exit={() => {
+                      save({ ...s, journey: undefined });
+                      go("Battle");
+                    }}
+                  />
+                ) : [
+                    "Social",
+                    "Leaderboard",
+                    "Account",
+                    "Friends",
+                    "Public",
+                  ].includes(tab) ? (
                   <Social
+                    page={tab}
+                    navigate={go}
+                    pending={pending !== undefined}
                     s={s}
                     save={save}
                     session={session}
                     set={(active) => {
                       connect(active);
+                      if (active && pending !== undefined) go("Invite");
                       if (!!active !== !!ref.current.registeredHere)
                         save((current) => ({
                           ...current,
@@ -308,7 +447,47 @@ function Game() {
                     enter={() => go("Battle")}
                   />
                 ) : tab === "Create" ? (
-                  <Studio s={s} save={save} catalog={() => go("Catalog")} />
+                  <View>
+                    <View
+                      style={[
+                        u.row,
+                        {
+                          padding: 12,
+                          maxWidth: 550,
+                          width: "100%",
+                          alignSelf: "center",
+                        },
+                      ]}
+                    >
+                      {(["Design", "Level Up", "Build"] as const).map((k) => (
+                        <Button
+                          key={k}
+                          title={k}
+                          style={{ flex: 1 }}
+                          color={pip === k ? accent : palette.panel}
+                          onPress={() => page(k)}
+                        />
+                      ))}
+                    </View>
+                    {pip === "Design" ? (
+                      <Studio s={s} save={save} catalog={() => go("Shop")} />
+                    ) : (
+                      <View
+                        style={[
+                          u.pad,
+                          { maxWidth: 550, width: "100%", alignSelf: "center" },
+                        ]}
+                      >
+                        <Model fighter={s.fighter} s={s} />
+                        {pip === "Level Up" ? (
+                          <Upgrades s={s} save={save} />
+                        ) : (
+                          <Items s={s} save={save} />
+                        )}
+                        <Button title="Open shop" onPress={() => go("Shop")} />
+                      </View>
+                    )}
+                  </View>
                 ) : tab === "Train" ? (
                   <Train s={s} save={save} practice={() => go("Practice")} />
                 ) : tab === "Record" ? (
@@ -420,7 +599,7 @@ function Game() {
                 )}
               </ScrollView>
             </KeyboardAvoidingView>
-            {!wide && (
+            {!wide && tab !== "Invite" && (
               <View style={{ paddingVertical: 8, paddingHorizontal: 10 }}>
                 {navigation}
               </View>

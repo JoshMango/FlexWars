@@ -59,7 +59,6 @@ async function run() {
     page = await context.newPage();
     const response = await page.goto(url);
     assert(response.fromServiceWorker());
-    await click("Skip tutorial");
     await page.getByLabel("Basic Attack", { exact: true }).first().waitFor();
     assert.deepEqual(await state(), before);
     const media = await page.evaluate(async () => {
@@ -83,7 +82,8 @@ async function run() {
     await click("Ultimate");
     await click("Skip");
     assert.equal((await state()).matches[0].log[2].result, "Victory");
-    await click("Create");
+    await click("Battle");
+    await click("My Pip");
     await click("Wear crown");
     await page.getByLabel("Fighter name").fill("Pippin");
     await snap("desktop-create");
@@ -99,13 +99,12 @@ async function run() {
     await click("Light mode");
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload();
-    await click("Skip tutorial");
     await page.getByLabel("Rematch").waitFor();
     let profile = await state();
     assert.equal(profile.settings.light, true);
     assert.equal(profile.fighter.name, "Pippin");
-    assert.equal(profile.xp, 30);
-    assert.equal(profile.gold, 15);
+    assert.equal(profile.lifetime, 30);
+    assert.equal(profile.points, 30);
     await click("Rematch");
     await snap("offline-phone");
     assert.equal(await page.locator("canvas").count(), 1);
@@ -129,7 +128,6 @@ async function run() {
     await click("Skill");
     await click("Skip");
     await page.reload();
-    await click("Skip tutorial");
     await page.getByLabel("Basic Attack", { exact: true }).first().waitFor();
     assert.equal((await state()).battle.log.length, 1);
     await click("Basic Attack");

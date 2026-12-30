@@ -28,6 +28,7 @@ async function run() {
       await p.goto(url);
       await click("Skip tutorial");
       await click("Social");
+      await click("Sign in or register");
       await login();
       await click("Create account");
       const id = (await p.getByText(/^UID /).first().innerText()).split(" ")[1];
@@ -44,24 +45,49 @@ async function run() {
     };
     const a = await user("Sora"),
       b = await user("Lynx");
+
     await a.p.reload();
-    await a.p.getByLabel("Battle menu").waitFor();
     await a.click("Social");
+    await a.click("Sign in or register");
     await a.click("Already registered? Sign in");
     await a.login();
     await a.click("Sign in");
     await a.p.getByLabel("Sign out").waitFor();
     await b.click("Share defense with friends");
-    await a.search("lynx");
+    await b.p.getByLabel("Enable public challenges").waitFor();
+    await a.click("My friends");
     await a.click("Add friend");
+    await a.search("lynx");
+    await a.click("Send request");
     await a.p.getByText("Request sent").waitFor();
-    assert.equal(await a.p.getByLabel("Battle Pip").count(), 0);
+    await a.click("Leaderboard");
+    assert.equal(await a.p.getByLabel("View Lynx").count(), 0);
+    await b.click("My friends");
     await b.click("Refresh friends");
     await b.click("Accept");
     await b.p.getByLabel("Remove friend").waitFor();
     await a.click("Refresh friends");
-    await a.p.getByLabel("Battle Pip").waitFor();
-    await a.p.screenshot({ path: "test-results/friends.png" });
+    await a.p.getByLabel("View Lynx").waitFor();
+    await a.p.screenshot({ path: "test-results/pip-board.png" });
+    await a.click("Social");
+    await a.p.screenshot({ path: "test-results/pip-friends.png" });
+    const c = await user("River");
+    await c.click("Leaderboard");
+    await c.click("Refresh friends");
+    await c.p.getByText(/Start by adding/).waitFor();
+    assert.equal(await c.p.getByLabel("View Lynx").count(), 0);
+    await c.click("Battle");
+    await c.click("Public");
+    assert.equal(await c.p.getByLabel("View Lynx").count(), 0);
+    await b.click("Account");
+    await b.click("Enable public challenges");
+    await b.p.getByLabel("Leave public list").waitFor();
+    await c.click("Refresh public");
+    await c.p.getByLabel("View Lynx").waitFor();
+    await c.click("Leaderboard");
+    assert.equal(await c.p.getByLabel("View Lynx").count(), 0);
+    await a.click("Battle");
+    await a.click("Friends");
     await a.click("Battle Pip");
     await a.click("Basic Attack");
     await a.click("Skip");
@@ -69,22 +95,22 @@ async function run() {
       await a.p.evaluate(
         () => JSON.parse(localStorage.getItem("flexwars.v1")).battle.mode,
       ),
-      "local defense",
+      "challenge",
     );
     await a.click("Social");
-    await a.click("Sign out");
-    await a.p.getByLabel("Create account").waitFor();
-    await a.p.reload();
-    await a.p.getByLabel("Start tutorial").waitFor();
-    await a.click("Skip tutorial");
-    await a.click("Social");
-    await a.click("Already registered? Sign in");
-    await a.login();
-    await a.click("Sign in");
     await a.click("Remove friend");
+    await a.p.getByLabel("Remove friend").waitFor({ state: "detached" });
+    await a.click("Add friend");
     await a.search(b.id);
-    await a.p.getByLabel("Add friend").waitFor();
-    assert.equal(await a.p.getByLabel("Battle Pip").count(), 0);
+    await a.click("Send request");
+    await a.p.getByText("Request sent").waitFor();
+    await a.click("Block");
+    await a.p.getByText("Request sent").waitFor({ state: "detached" });
+    await a.search(b.id);
+    await a.p.getByText(/Player not found/).waitFor();
+    await a.click("Battle");
+    await a.click("Public");
+    assert.equal(await a.p.getByLabel("View Lynx").count(), 0);
     console.log(
       "PASS isolated registration, sign in, username & UID search, accepted friends only, defense duel and removal",
     );

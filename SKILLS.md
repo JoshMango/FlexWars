@@ -15,9 +15,12 @@ Run `npm run test:web` from `mobile`. The upgrade test keeps two older tabs open
 ## Catalog, practice and Social
 
 - `src/characters/closet.ts` owns stable slot and collection IDs. Append to the collection to preserve purchased IDs. The model builder in `src/arena/wardrobe.ts` fits procedural parts to the same head, body and arm pivots. Only IDs go in a recipe. Test paid preview without saving, repeat equips, removals and FW1/FR1 round trips. The lightweight renderer is a generic fallback.
-- The first launch uses `intro: true`. Finishing three assisted questions writes a single receipt and sets the rematch checkpoint. Missing or false makes the lesson a replay. All guests still start at the title. Only registeredHere, a local presentation preference set after successful account creation or login, bypasses the opening. Sign-out or an unauthorized account response clears that preference. Never use it for authentication. Session tokens stay in memory. The local power demonstration uses `src/game/lesson.ts`. Keep it separate from the simultaneous resolver.
-- The local Node 22.17+ account directory in `scripts/social.cjs` uses SQLite in the ignored project cache, scrypt password hashes and memory-only expiring sessions. No automatic guest upload. The user must explicitly share a defense. Only accepted friends can retrieve the snapshot. Never expose this prototype on the LAN. Mobile can target a compatible HTTPS service via EXPO_PUBLIC_SOCIAL_URL at build time. No hosted endpoint is configured.
-- `npm run test:web` also runs the new-player and catalog checks in `scripts/closet.cjs` and two isolated browser profiles against a temporary in-memory account directory in `scripts/friends.cjs`. Browser screenshots go to `mobile/test-results`.
+
+- Set intro once on a new guest. Keep the assisted tutorial rematch checkpoint. Never infer a login from registeredHere. App.tsx resolves cold and warm links ahead of the title, then uses landing() to resume the local journey.
+- In src/game/challenge.ts a pip.v2 snapshot wraps the original FW1 visual recipe and plan with level, a single perk and lifetime training Points. Preserve the exact snapshot through the second duel. The old resolver path uses the original stats. Level costs are 30 times the current level through level 5.
+- Save schema 2 keeps the old storage key. Historical receipt scores count 10 Points each. The available amount is twice remaining gold, capped at lifetime training. The difference is historic spending. XP adds nothing. Preserve old match bodies, history and the tutorial rematch. Increment revision on a successful write. Browser storage events and revision checks limit stale updates, without providing server transactions.
+- scripts/invitations.cjs and scripts/social.cjs run on Node 22.17+ with local SQLite. Credentials are loopback only. Explicitly shared snapshots are unverified. Sessions expire from memory. Enforce accepted links and separate opt-in public visibility. Never use client totals as trusted rankings. Production requires server settlement, inventory validation and authenticated match state.
+- npm run test:web includes the invitation journey in scripts/challenge.cjs and three isolated test profiles in scripts/friends.cjs. Screenshots go to mobile/test-results.
 
 ## Match engine
 
@@ -25,7 +28,7 @@ Run `npm run test:web` from `mobile`. The upgrade test keeps two older tabs open
 
 ## Local save
 
-`src/data/profile.ts` contains the state transitions. A synchronous SQLite key-value write persists the complete version 1 guest before React advances. The web adapter uses localStorage. A stale UI callback cannot replace a newer snapshot. The last 50 matches are retained. Training receipts are separate. Add an explicit migration before changing the save version. Test stale inputs, interrupted play, one-time purchases and double submission. Storage is local and editable by the owner.
+`src/data/profile.ts` contains the state transitions. A synchronous SQLite key-value write persists the complete local guest before React advances. The web adapter uses localStorage. A stale UI callback cannot replace a newer snapshot. The last 50 matches are retained. Training receipts are separate. Add an explicit migration before changing the save version. Test stale inputs, interrupted play, one-time purchases and double submission. Storage is local and editable by the owner.
 
 ## Training engine
 

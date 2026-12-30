@@ -1,3 +1,4 @@
+import { buildOf, locked } from "../game/challenge";
 import { Pressable } from "./feedback";
 import { OrbitPad, useOrbit } from "../arena/Orbit";
 import React from "react";
@@ -16,7 +17,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Arena } from "../arena/Arena";
 import { cues, usePlayback } from "../arena/playback";
 import { act, fight, Match, Save } from "../data/profile";
-import { Move, kit, start } from "../game/duel";
+import { Move, kit, start, powerFor } from "../game/duel";
 import { Icon, T, Label, Button, useTheme } from "./ui";
 import { Meter, Moves } from "./CombatControls";
 export type Screen = {
@@ -31,13 +32,27 @@ export function Battle({
   studio,
   navigation,
   open,
+  celebrate,
   warnings,
 }: Screen & {
   replay?: Match;
   exit: () => void;
   studio: () => void;
   navigation: React.ReactNode;
-  open: (route: "Record" | "Settings" | "Social" | "Tutorial") => void;
+  open: (
+    route:
+      | "Record"
+      | "Settings"
+      | "Social"
+      | "Tutorial"
+      | "Share"
+      | "Friends"
+      | "Public"
+      | "Coach"
+      | "Shop"
+      | "Train",
+  ) => void;
+  celebrate: boolean;
   warnings: React.ReactNode;
 }) {
   const { u, muted, ink, bg, panel, accent, gold, pink, reward, light } =
@@ -46,14 +61,14 @@ export function Battle({
   const insets = useSafeAreaInsets();
   const { top, bottom } = insets;
   const m = replay ?? s.battle ?? fight(s);
-  const reply = m.id !== 0 ? returnCode(m) : null;
+  const reply = m.id !== 0 && m.mode === "local defense" ? returnCode(m) : null;
   const { fast, reduced, lite } = s.settings;
   const { play, busy, shot, skip } = usePlayback(s.settings);
   const last = m.log[m.log.length - 1],
     result = last?.result;
   const [p, e] = busy
     ? m.log[(shot.round ?? m.log.length) - 1].before
-    : (last?.after ?? start());
+    : (last?.after ?? start(m.builds));
   const actors = [m.player, m.enemy.fighter] as const;
   const enemy = actors[1];
   const incoming = m.enemy.plan[m.log.length];
@@ -79,12 +94,66 @@ export function Battle({
       ? "Unverified defense replay"
       : "Local replay"
     : m.mode === "exhibition"
-      ? "Local exhibition"
-      : "Local defense";
+      ? "1v1 vs bot · Vesper"
+      : m.mode === "practice"
+        ? "Bot · Level practice"
+        : m.mode === "challenge"
+          ? "Saved defense · Local"
+          : "Local defense";
   const round = shot?.round ?? Math.min(3, m.log.length + 1);
   const fade = light ? "#f4fbfa00" : "#100e2000";
   const barHeight = short ? 44 : large ? 76 : 54;
   const [sceneHeight, measure] = React.useState(height);
+
+  const j = !replay ? s.journey : undefined;
+  const previous = j?.first?.log.at(-1);
+  const [bot, choose] = React.useState(false);
+  const types = (
+    <View
+      style={[
+        u.row,
+        {
+          alignSelf: "center",
+          backgroundColor: panel,
+          borderRadius: 30,
+          padding: 3,
+          width: "100%",
+          maxWidth: 438,
+          gap: 0,
+        },
+      ]}
+    >
+      {(["Bot", "Friends", "Public", "My Pip"] as const).map((k, i) => {
+        const selected =
+          !i && (m.mode === "practice" || m.mode === "exhibition");
+        return (
+          <Pressable
+            key={k}
+            accessibilityRole="button"
+            accessibilityLabel={k}
+            onPress={() => {
+              toggle(false);
+              if (k === "My Pip") studio();
+              else if (k === "Bot") choose(!bot);
+              else open(k);
+            }}
+            style={{
+              flex: 1,
+              borderRadius: 22,
+              backgroundColor: selected ? accent : panel,
+              minHeight: compact ? 34 : 40,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <T color={selected ? bg : i === 3 ? accent : ink} size={16}>
+              {k}
+            </T>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
   const nav = !busy && !wide && (
     <View style={{ paddingHorizontal: 10, paddingTop: compact ? 4 : 12 }}>
       {navigation}
@@ -168,12 +237,36 @@ export function Battle({
                 {
                   justifyContent: "flex-end",
                   flex: wide ? 1 : undefined,
-                  gap: 14,
+                  gap: width < 1140 ? 4 : 12,
                 },
               ]}
             >
               {!busy && (
                 <>
+                  {!replay && (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Share challenge"
+                      onPress={() => open("Share")}
+                      style={[
+                        u.row,
+                        {
+                          borderRadius: 23,
+                          paddingHorizontal: 10,
+                          minHeight: 40,
+                          gap: 5,
+                          backgroundColor: accent,
+                        },
+                      ]}
+                    >
+                      <Icon id="link" size={17} color={bg} />
+                      <T size={14} color={bg}>
+                        {width < 380 || (wide && width < 1070) || short
+                          ? "Share"
+                          : "Share challenge"}
+                      </T>
+                    </Pressable>
+                  )}
                   <Pressable
                     accessibilityLabel="Toggle double speed"
                     accessibilityRole="button"
@@ -204,6 +297,53 @@ export function Battle({
             </View>
           </View>
           {warnings}
+          {!short && !replay && !busy && !j && (
+            <View style={{ marginBottom: compact ? 2 : 9 }}>{types}</View>
+          )}
+          {bot && !busy && !replay && (
+            <View
+              style={[
+                u.row,
+                { maxWidth: 440, width: "100%", alignSelf: "center" },
+              ]}
+            >
+              {locked(s) ? (
+                <T>Finish this duel first.</T>
+              ) : (
+                <>
+                  <Button
+                    title="Exhibition"
+                    color={panel}
+                    onPress={() => {
+                      choose(false);
+                      save({ ...s, battle: null });
+                    }}
+                  />
+                  <Button
+                    title={"Practice · Lv " + s.level}
+                    onPress={() => {
+                      choose(false);
+                      save({
+                        ...s,
+                        battle: {
+                          ...fight(s),
+                          mode: "practice",
+                          builds: [buildOf(s), { level: 1 }],
+                        },
+                      });
+                    }}
+                  />
+                </>
+              )}
+            </View>
+          )}
+          {j && !short && !busy && (
+            <T size={15} color={accent} style={{ textAlign: "center" }}>
+              You vs {enemy.name} ·{" "}
+              {j.stage === "second" ? "Rematch" : "Saved defense"} · Lv{" "}
+              {p.build?.level} vs {e.build?.level}
+            </T>
+          )}
           <View
             style={{
               flexDirection: "row",
@@ -236,7 +376,7 @@ export function Battle({
                   width >= 560 && {
                     position: "absolute",
                     left: 125,
-                    right: 125,
+                    right: 188,
                     top: 4,
                   },
               ]}
@@ -268,7 +408,7 @@ export function Battle({
                     : kit[incoming].name}
                 </T>
                 <T size={large ? 16 : 13}>
-                  {kit[incoming].power} DMG
+                  {powerFor(incoming, e.build)} DMG
                   {incoming === "skill" ? " · 4 guard" : ""}
                 </T>
               </View>
@@ -361,23 +501,55 @@ export function Battle({
                   <Icon id="next" color={gold} />
                 </Pressable>
               )}
-              <View style={u.row}>
+
+              {previous && (
+                <T>
+                  First duel · {previous.result} · {previous.after[0].hp} HP
+                  left. This time you dealt {m.log[0].before[1].hp - e.hp}{" "}
+                  damage, previously{" "}
+                  {m.log[0].before[1].hp - previous.after[1].hp}. Timing your
+                  guard still matters.
+                </T>
+              )}
+              {j && (
                 <Button
-                  title={replay ? "Close replay" : "Rematch"}
-                  style={{ flex: 1 }}
-                  onPress={
-                    replay
-                      ? exit
-                      : () =>
-                          save({
-                            ...s,
-                            battle: fight(
-                              s,
-                              m.mode === "exhibition" ? undefined : m.enemy,
-                            ),
-                          })
-                  }
+                  title={previous ? "Design my Pip" : "Train for a rematch"}
+                  onPress={() => {
+                    save({
+                      ...s,
+                      journey: { ...j, stage: previous ? "design" : "quiz" },
+                    });
+                    open(previous ? "Shop" : "Coach");
+                  }}
                 />
+              )}
+              <View style={u.row}>
+                {!j && (
+                  <Button
+                    title={replay ? "Close replay" : "Rematch"}
+                    style={{ flex: 1 }}
+                    onPress={
+                      replay
+                        ? exit
+                        : () =>
+                            save({
+                              ...s,
+                              battle: m.builds
+                                ? {
+                                    ...fight(s, m.enemy),
+                                    mode: m.mode,
+                                    builds: [buildOf(s), m.builds[1]],
+                                  }
+                                : fight(
+                                    s,
+                                    m.mode === "exhibition"
+                                      ? undefined
+                                      : m.enemy,
+                                  ),
+                            })
+                    }
+                  />
+                )}
                 {!reduced && (
                   <Button
                     title="Replay"
@@ -411,6 +583,13 @@ export function Battle({
                       )
                       .join("   ·   ")}
                   </T>
+                  {r.hits.map((h, i) =>
+                    h.perk ? (
+                      <T key={i} color={accent}>
+                        {actors[i].name} · {h.perk} activated
+                      </T>
+                    ) : null,
+                  )}
                 </View>
               ))}
               {reply && (
@@ -423,7 +602,7 @@ export function Battle({
                   <ShareCode code={reply} reply />
                 </>
               )}
-              {!replay && m.mode === "local defense" && (
+              {!replay && !j && m.mode !== "exhibition" && (
                 <Button
                   title="Return to exhibition"
                   color={panel}
@@ -435,6 +614,19 @@ export function Battle({
         ) : (
           <View style={{ flex: 1, justifyContent: "flex-end" }}>
             {!lite && <OrbitPad orbit={orbit} />}
+            {celebrate && !j && !s.battle && !short && (
+              <View style={[u.row, { alignSelf: "center", marginBottom: 8 }]}>
+                <Button
+                  title="Train again"
+                  color={panel}
+                  onPress={() => open("Train")}
+                />
+                <Button
+                  title="Challenge a friend"
+                  onPress={() => open("Share")}
+                />
+              </View>
+            )}
             {!short && (
               <View
                 style={{
@@ -510,7 +702,7 @@ export function Battle({
               </T>
               <View style={u.row}>
                 <Icon id="coin" color={gold} />
-                <T color={gold}>{s.gold}</T>
+                <T color={gold}>{s.points} pts</T>
               </View>
             </View>
             <Button
@@ -550,6 +742,17 @@ export function Battle({
                 onPress={() => {
                   toggle(false);
                   open("Social");
+                }}
+              />
+            )}
+            {short && !replay && !j && types}
+            {j && (
+              <Button
+                title="Leave challenge"
+                color={panel}
+                onPress={() => {
+                  toggle(false);
+                  save({ ...s, journey: undefined, battle: null });
                 }}
               />
             )}

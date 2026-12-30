@@ -60,6 +60,16 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
+  if (req.mode === "navigate" && url.pathname.startsWith("/c/")) {
+    event.respondWith(
+      fetch(req).catch(async () =>
+        (await caches.open(key)).match(
+          new URL("index.html", self.registration.scope).href,
+        ),
+      ),
+    );
+    return;
+  }
   if (!urls.has(url.href)) return;
   event.respondWith(
     (async () => {

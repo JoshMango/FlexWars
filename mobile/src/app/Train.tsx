@@ -33,7 +33,7 @@ export function Train({
         <Heading
           title="TRAINING"
           kicker={
-            "Level " + (1 + Math.floor(s.xp / 100)) + "   /   " + s.xp + " XP"
+            "Level " + s.level + "   /   " + s.lifetime + " lifetime Points"
           }
         />
         <View style={{ backgroundColor: line, height: 6, borderRadius: 5 }}>
@@ -42,12 +42,13 @@ export function Train({
               borderRadius: 5,
               height: 6,
               backgroundColor: accent,
-              width: ((s.xp % 100) + "%") as `${number}%`,
+              width: (Math.min(100, (s.points / (30 * s.level)) * 100) +
+                "%") as `${number}%`,
             }}
           />
         </View>
         <T color={muted}>
-          Three tasks per set. Earn 10 XP and 5 gold per correct answer.
+          Three tasks per set. Earn 10 Points per correct answer.
         </T>
         <View
           style={{
@@ -127,9 +128,7 @@ export function Train({
             <T>
               {r.mode} {r.score}/3
             </T>
-            <T color={gold}>
-              +{r.xp} XP +{r.gold} gold
-            </T>
+            <T color={gold}>+{r.points} Points</T>
           </View>
         ))}
       </View>
@@ -224,9 +223,7 @@ export function Train({
                 </Label>
                 <T>{item.why}</T>
                 {t.index === 2 && (
-                  <T color={gold}>
-                    Set complete · +{10 * t.score} XP +{5 * t.score} gold
-                  </T>
+                  <T color={gold}>Set complete · +{10 * t.score} Points</T>
                 )}
               </View>
               <Button

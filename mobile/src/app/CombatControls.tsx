@@ -2,7 +2,7 @@ import { Pressable } from "./feedback";
 import React from "react";
 import { View, StyleSheet } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
-import { kit, legal, Move, moves, Stats } from "../game/duel";
+import { maxHP, powerFor, kit, legal, Move, moves, Stats } from "../game/duel";
 import { T, Icon, useTheme } from "./ui";
 
 export function Meter({
@@ -37,7 +37,9 @@ export function Meter({
         >
           {name}
         </T>
-        <T size={large ? 16 : 12}>{s.hp}/12 HP</T>
+        <T size={large ? 16 : 12}>
+          {s.hp}/{maxHP(s.build)} HP
+        </T>
       </View>
       <View
         style={{
@@ -52,7 +54,7 @@ export function Meter({
           style={{
             height: "100%",
             borderRadius: 8,
-            width: `${(100 * s.hp) / 12}%`,
+            width: `${(100 * s.hp) / maxHP(s.build)}%`,
             backgroundColor: fill,
           }}
         />
@@ -114,7 +116,8 @@ export function Moves({
             : i === 2
               ? "4 energy"
               : "+2 energy";
-        const info = ["3 damage", "2 hit · 4 guard", "7 damage"][i];
+        const info =
+          powerFor(move, p.build) + (i === 1 ? " hit · 4 guard" : " damage");
         const large = size >= 84;
         return (
           <Pressable

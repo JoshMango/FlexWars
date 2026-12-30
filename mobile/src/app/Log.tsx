@@ -159,7 +159,7 @@ export function Log({
           title={
             defense ? "Fight " + defense.fighter.name : "Fight a saved defense"
           }
-          disabled={!defense || !!locked}
+          disabled={!defense || !!locked || !!s.journey}
           onPress={() => {
             if (defense) {
               save({ ...s, battle: fight(s, defense) });

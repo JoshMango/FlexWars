@@ -172,15 +172,21 @@ export function validOutfit(o: unknown): o is Outfit {
     )
   );
 }
-export function price(s: Save, id: number) {
-  return s.owned?.includes(id) ? 0 : collection[id].cost;
+export function price(s: Save, id: number, slot?: Slot) {
+  const cost = collection[id].cost * 2;
+  if (!cost || s.owned?.includes(id)) return 0;
+  const owned = slots.filter((k) => s.pieces?.includes(id + "-" + k));
+  const part = Math.ceil(cost / 6);
+  return slot && owned.includes(slot)
+    ? 0
+    : Math.min(slot ? part : cost, Math.max(0, cost - owned.length * part));
 }
 export function dress(f: Fighter, id: number, slot?: Slot): Fighter {
   const outfit = { ...f.outfit };
   if (!slot)
     return {
       ...f,
-      form: collection[id].form,
+      form: "Pip",
       outfit: Object.fromEntries(slots.map((k) => [k, id])),
       crown: false,
       shades: false,
@@ -195,12 +201,13 @@ export function dress(f: Fighter, id: number, slot?: Slot): Fighter {
   };
 }
 export function wear(s: Save, id: number, slot?: Slot): Save {
-  if (!collection[id] || s.gold < price(s, id)) return s;
-  const cost = price(s, id);
+  if (!collection[id] || s.points < price(s, id, slot)) return s;
+  const cost = price(s, id, slot);
   return {
     ...s,
-    gold: s.gold - cost,
-    owned: cost ? [...(s.owned ?? []), id] : s.owned,
+    points: s.points - cost,
+    pieces: cost && slot ? [...(s.pieces ?? []), id + "-" + slot] : s.pieces,
+    owned: cost && !slot ? [...(s.owned ?? []), id] : s.owned,
     fighter: dress(s.fighter, id, slot),
   };
 }

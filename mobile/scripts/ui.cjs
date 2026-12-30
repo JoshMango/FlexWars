@@ -104,7 +104,6 @@ async function main() {
     await click("Dark mode");
     await click("Close");
     await page.reload();
-    await click("Skip tutorial");
     await ready();
     assert.equal((await state()).settings.light, false);
     await snap("battle-web");
@@ -113,13 +112,13 @@ async function main() {
     await click("Close");
     await click("Train");
     await snap("light-train-web");
-    await click("Create");
+    await click("Battle");
+    await click("My Pip");
     await snap("light-create-web");
     await click("Settings");
     await click("Dark mode");
     await click("Close");
     await page.reload();
-    await click("Skip tutorial");
     await ready();
     assert.equal((await state()).settings.light, false);
     async function quick() {
@@ -131,8 +130,8 @@ async function main() {
         await click(t.items[i].options[t.items[i].answer]);
         await click(i === 2 ? "Finish set" : "Next task");
       }
-      assert.equal((await state()).xp, 30);
-      assert.equal((await state()).gold, 15);
+      assert.equal((await state()).lifetime, 30);
+      assert.equal((await state()).points, 30);
       await click("Battle");
     }
     async function win(skip) {
@@ -146,10 +145,11 @@ async function main() {
     await win(true);
     await snap("victory-web");
     await quick();
-    await click("Create");
+    await click("Battle");
+    await click("My Pip");
     await click("Wear crown");
-    await click("Buy Solar shades · 15 gold");
-    assert.equal((await state()).gold, 0);
+    await click("Buy Solar shades · 30 Points");
+    assert.equal((await state()).points, 0);
     assert.equal((await state()).fighter.shades, true);
     await click("coat 3");
     await page.getByLabel("Fighter name").fill("Kiwi");
@@ -163,7 +163,6 @@ async function main() {
     await page.getByText("FIGHTER LAB").scrollIntoViewIfNeeded();
     await snap("create-web");
     await page.reload();
-    await click("Skip tutorial");
     await click("Rematch");
     await ready();
     await click("Toggle double speed");
@@ -184,7 +183,7 @@ async function main() {
     assert.deepEqual(s.matches[0].log, s.matches[2].log);
     assert.deepEqual(s.matches[1].log, s.matches[2].log);
     assert.equal(s.receipts.length, 1);
-    assert.equal(s.gold, 0);
+    assert.equal(s.points, 0);
     assert.equal(s.fighter.name, "Kiwi");
     assert.equal(s.fighter.effect, "Nova");
     assert.equal(s.fighter.coat, 2);
@@ -220,14 +219,13 @@ async function main() {
     assert.equal((await state()).inbox.length, 1);
     await click("Close replay");
     await page.reload();
-    await click("Skip tutorial");
     await page.getByLabel("Battle menu", { exact: true }).waitFor();
     await click("Fight record");
     await click("Defense replay against Kiwi");
     await snap("defense-web");
     assert.equal((await state()).inbox[0].match.log[2].result, "Victory");
     assert.equal((await state()).matches.length, 6);
-    assert.equal((await state()).gold, 0);
+    assert.equal((await state()).points, 0);
     await page.evaluate(() => localStorage.clear());
     await page.reload();
     await click("Skip tutorial");
@@ -247,13 +245,12 @@ async function main() {
         await click(i === 2 ? "Finish set" : "Next task");
       }
     }
-    assert.equal((await state()).xp, 90);
+    assert.equal((await state()).lifetime, 90);
     await click("Quick");
     const first = (await state()).train.items[0];
     await click(first.options[(first.answer + 1) % 3]);
     assert.equal((await state()).train.score, 0);
     await page.reload();
-    await click("Skip tutorial");
     await click("Train");
     await click("Next task");
     assert.equal((await state()).train.index, 1);

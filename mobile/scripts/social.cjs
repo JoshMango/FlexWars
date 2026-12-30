@@ -8,12 +8,20 @@ function directory(file) {
   const db = new DatabaseSync(file);
   db.exec(`
  CREATE TABLE IF NOT EXISTS players(id TEXT PRIMARY KEY,name TEXT COLLATE NOCASE UNIQUE NOT NULL,salt TEXT,secret BLOB,card TEXT);
+ CREATE TABLE IF NOT EXISTS profiles(id TEXT PRIMARY KEY,data TEXT,listed INTEGER DEFAULT 0);
+ CREATE TABLE IF NOT EXISTS blocks(owner TEXT,target TEXT,PRIMARY KEY(owner,target));
  CREATE TABLE IF NOT EXISTS links(a TEXT,b TEXT,sender TEXT,accepted INTEGER,PRIMARY KEY(a,b));
  `);
   const sessions = new Map(),
     recent = [];
   const find = db.prepare("SELECT id,name FROM players WHERE id=? OR name=?");
   const profile = db.prepare("SELECT id,name FROM players WHERE id=?");
+
+  const denied = db.prepare(
+    "SELECT 1 FROM blocks WHERE (owner=? AND target=?) OR (owner=? AND target=?)",
+  );
+  const blocked = (a, b) => !!denied.get(a, b, b, a);
+  const posted = db.prepare("SELECT data,listed FROM profiles WHERE id=?");
   const connections = db.prepare(
     "SELECT p.id,p.name,CASE WHEN accepted THEN 'friend' WHEN sender=? THEN 'sent' ELSE 'incoming' END AS status,CASE WHEN accepted THEN p.card ELSE null END AS card FROM links JOIN players p ON p.id=CASE WHEN a=? THEN b ELSE a END WHERE a=? OR b=?",
   );
@@ -46,7 +54,8 @@ function directory(file) {
         password,
         query = "",
         target,
-        card,
+        snapshot,
+        page = 0,
       } = JSON.parse(raw);
       const now = Date.now();
       for (const [k, v] of sessions) if (v.until < now) sessions.delete(k);
@@ -98,18 +107,41 @@ function directory(file) {
         return send(200, {});
       }
       if (action === "share") {
-        if (
-          typeof card !== "string" ||
-          card.length > 1600 ||
-          !card.startsWith("FW1-")
-        )
+        if (!require("./invitations.cjs").decode(snapshot))
           return fail("Invalid defense");
-        db.prepare("UPDATE players SET card=? WHERE id=?").run(card, id);
+        db.prepare(
+          "INSERT INTO profiles(id,data) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",
+        ).run(id, JSON.stringify(snapshot));
+        db.prepare("UPDATE players SET card=? WHERE id=?").run(
+          snapshot.card,
+          id,
+        );
       }
-      if (["add", "accept", "remove"].includes(action)) {
+      if (action === "hide" || action === "list")
+        db.prepare("UPDATE profiles SET listed=? WHERE id=?").run(
+          Number(action === "list"),
+          id,
+        );
+      if (action === "withdraw") {
+        db.prepare("DELETE FROM profiles WHERE id=?").run(id);
+        db.prepare("UPDATE players SET card=NULL WHERE id=?").run(id);
+      }
+      if (["add", "accept", "remove", "block", "unblock"].includes(action)) {
         if (target === id || typeof target !== "string" || !profile.get(target))
           return fail("Unknown player");
         const [a, b] = [id, target].sort();
+        if (action === "block") {
+          db.prepare("INSERT OR IGNORE INTO blocks VALUES(?,?)").run(
+            id,
+            target,
+          );
+          db.prepare("DELETE FROM links WHERE a=? AND b=?").run(a, b);
+        } else if (action === "unblock")
+          db.prepare("DELETE FROM blocks WHERE owner=? AND target=?").run(
+            id,
+            target,
+          );
+        else if (blocked(id, target)) return fail("Player unavailable");
         if (action === "add")
           db.prepare("INSERT OR IGNORE INTO links VALUES(?,?,?,0)").run(
             a,
@@ -128,18 +160,60 @@ function directory(file) {
         action === "search" && typeof query === "string"
           ? find.get(query.toUpperCase(), query)
           : null;
+      const offset =
+        Number.isSafeInteger(page) && page >= 0 && page < 1000000 ? page : 0;
+      const list = db
+        .prepare(
+          "SELECT p.id,p.name,v.data FROM players p JOIN profiles v ON v.id=p.id WHERE v.listed=1 AND p.id<>? AND NOT EXISTS(SELECT 1 FROM blocks WHERE (owner=p.id AND target=?) OR (owner=? AND target=p.id)) ORDER BY p.name LIMIT 11 OFFSET ?",
+        )
+        .all(id, id, id, offset * 10);
       send(200, {
         ...me,
+        listed: !!posted.get(id)?.listed,
+        blocked: db
+          .prepare(
+            "SELECT p.id,p.name FROM players p JOIN blocks b ON p.id=b.target WHERE b.owner=?",
+          )
+          .all(id),
+        page: offset,
+        more: list.length > 10,
+        publicList: list
+          .slice(0, 10)
+          .map(({ name, id, data }) => ({
+            id,
+            name,
+            snapshot: JSON.parse(data),
+          })),
         token,
         shared: !!db.prepare("SELECT card FROM players WHERE id=?").get(id)
           .card,
-        people: connections.all(id, id, id, id),
-        found: found?.id === id ? null : found,
+        people: connections
+          .all(id, id, id, id)
+          .map((p) => ({
+            ...p,
+            snapshot:
+              p.status === "friend"
+                ? JSON.parse(posted.get(p.id)?.data ?? "null")
+                : undefined,
+          })),
+        self: found?.id === id,
+        found:
+          found && (found.id === id || blocked(id, found.id)) ? null : found,
       });
     } catch {
       fail("Unable to process request");
     }
   }
-  return { handle, close: () => db.close() };
+  return {
+    handle,
+    blocked,
+    identity(req) {
+      const session = sessions.get(
+        req.headers.authorization?.replace(/^Bearer /, ""),
+      );
+      return session && session.until > Date.now() ? session.id : undefined;
+    },
+    close: () => db.close(),
+  };
 }
 module.exports = { directory };

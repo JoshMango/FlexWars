@@ -46,6 +46,8 @@ const day: typeof night = {
   training: "#daf5ee",
 };
 const paths = {
+  Shop: "M4 8H20L21 21H3ZM8 9V6A4 4 0 0 1 16 6V9",
+  Leaderboard: "M2 21V11H8V21ZM9 21V4H15V21ZM16 21V14H22V21Z",
   audio: "M3 9H7L12 5V19L7 15H3ZM16 8Q20 12 16 16M19 5Q26 12 19 19",
   muted: "M3 9H7L12 5V19L7 15H3ZM16 9L22 15M22 9L16 15",
 
