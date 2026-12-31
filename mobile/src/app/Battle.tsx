@@ -1,3 +1,4 @@
+import { recordWebMatch } from "../game/webHistory";
 import { buildOf, locked } from "../game/challenge";
 import { Pressable } from "./feedback";
 import { OrbitPad, useOrbit } from "../arena/Orbit";
@@ -8,6 +9,7 @@ import { returnCode } from "../game/returns";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   View,
+  Platform,
   useWindowDimensions,
   Modal,
   ScrollView,
@@ -32,6 +34,8 @@ export function Battle({
   studio,
   navigation,
   open,
+  webBot,
+  hideBot,
   celebrate,
   warnings,
 }: Screen & {
@@ -52,6 +56,8 @@ export function Battle({
       | "Shop"
       | "Train",
   ) => void;
+  webBot: boolean;
+  hideBot: () => void;
   celebrate: boolean;
   warnings: React.ReactNode;
 }) {
@@ -60,7 +66,14 @@ export function Battle({
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { top, bottom } = insets;
-  const m = replay ?? s.battle ?? fight(s);
+  const web = Platform.OS === "web";
+  const saved = replay ?? s.battle ?? fight(s);
+  // Only the live bot view follows wardrobe edits. Resolve with the original stats.
+  const live =
+    web &&
+    !replay &&
+    (saved.mode === "exhibition" || saved.mode === "practice");
+  const m = live && !saved.log.length ? { ...saved, player: s.fighter } : saved;
   const reply = m.id !== 0 && m.mode === "local defense" ? returnCode(m) : null;
   const { fast, reduced, lite } = s.settings;
   const { play, busy, shot, skip } = usePlayback(s.settings);
@@ -69,23 +82,31 @@ export function Battle({
   const [p, e] = busy
     ? m.log[(shot.round ?? m.log.length) - 1].before
     : (last?.after ?? start(m.builds));
-  const actors = [m.player, m.enemy.fighter] as const;
+  const [reviewing, review] = React.useState(false);
+  const look = live && !(busy && reviewing) ? s.fighter : m.player;
+  const actors = [look, m.enemy.fighter] as const;
   const enemy = actors[1];
   const incoming = m.enemy.plan[m.log.length];
   function commit(move: Move) {
     const next = act(s, m, move);
     if (s === next) return;
-    save(next);
+    save(web ? recordWebMatch(s, next) : next);
+    if (web) review(false);
     play(cues(next.battle!.log.slice(-1)));
   }
 
   const wide = useWide();
   const orbit = useOrbit();
   const [menu, toggle] = React.useState(false);
-  const space = height - top - bottom;
+  const space =
+    height -
+    top -
+    bottom -
+    (web ? (width < 700 ? 103 : height < 500 ? 50 : 70) : 0);
   const compact = space < 720,
     short = space < 500,
     large = width >= 900 && space >= 820;
+  const tiny = web && width < 390;
   const gutter = wide ? Math.min(width * 0.06, 100) : width < 370 ? 10 : 16;
   const diameter = short ? 42 : compact ? 56 : large ? 92 : 72;
   const actor = shot ? actors[shot.actor] : null;
@@ -107,7 +128,9 @@ export function Battle({
 
   const j = !replay ? s.journey : undefined;
   const previous = j?.first?.log.at(-1);
-  const [bot, choose] = React.useState(false);
+  const [localBot, setBot] = React.useState(false);
+  const bot = web ? webBot : localBot,
+    choose = web ? hideBot : setBot;
   const types = (
     <View
       style={[
@@ -169,7 +192,7 @@ export function Battle({
           orbit={orbit.view}
           height={sceneHeight}
           light={light}
-          fighters={[m.player, enemy]}
+          fighters={[look, enemy]}
           reduced={reduced}
           lite={lite}
           shot={shot}
@@ -218,7 +241,7 @@ export function Battle({
                 gap: wide ? 14 : 0,
               }}
             >
-              {!short && (
+              {!web && !short && (
                 <T face="italic" size={wide ? 32 : 22}>
                   FLEX
                   <T face="italic" size={wide ? 32 : 22} color={accent}>
@@ -281,23 +304,25 @@ export function Battle({
                       {fast ? "2×" : "1×"}
                     </T>
                   </Pressable>
-                  <Pressable
-                    accessibilityLabel="Battle menu"
-                    accessibilityRole="button"
-                    onPress={() => toggle(true)}
-                    style={[
-                      u.action,
-                      { borderRadius: 24, backgroundColor: panel },
-                    ]}
-                  >
-                    <Icon id="menu" />
-                  </Pressable>
+                  {!web && (
+                    <Pressable
+                      accessibilityLabel="Battle menu"
+                      accessibilityRole="button"
+                      onPress={() => toggle(true)}
+                      style={[
+                        u.action,
+                        { borderRadius: 24, backgroundColor: panel },
+                      ]}
+                    >
+                      <Icon id="menu" />
+                    </Pressable>
+                  )}
                 </>
               )}
             </View>
           </View>
           {warnings}
-          {!short && !replay && !busy && !j && (
+          {!web && !short && !replay && !busy && !j && (
             <View style={{ marginBottom: compact ? 2 : 9 }}>{types}</View>
           )}
           {bot && !busy && !replay && (
@@ -353,8 +378,13 @@ export function Battle({
               maxWidth: 1200,
             }}
           >
-            <Meter name={m.player.name} s={p} large={large} />
-            <View style={{ alignItems: "center", width: large ? 132 : 68 }}>
+            <Meter small={tiny} name={look.name} s={p} large={large} />
+            <View
+              style={{
+                alignItems: "center",
+                width: tiny ? 47 : large ? 132 : 68,
+              }}
+            >
               <T size={large ? 15 : 12} color={muted}>
                 Round
               </T>
@@ -366,7 +396,7 @@ export function Battle({
                 </T>
               </T>
             </View>
-            <Meter name={enemy.name} s={e} large={large} right />
+            <Meter small={tiny} name={enemy.name} s={e} large={large} right />
           </View>
           {!busy && !result && (
             <View
@@ -376,7 +406,7 @@ export function Battle({
                   width >= 560 && {
                     position: "absolute",
                     left: 125,
-                    right: 188,
+                    right: web ? 140 : 188,
                     top: 4,
                   },
               ]}
@@ -386,7 +416,7 @@ export function Battle({
                   backgroundColor: panel,
                   borderRadius: 32,
                   paddingVertical: compact ? 5 : 9,
-                  paddingHorizontal: 16,
+                  paddingHorizontal: tiny ? 7 : 16,
                   flexDirection: "row",
                   alignItems: "center",
                   gap: 7,
@@ -400,19 +430,19 @@ export function Battle({
                   numberOfLines={2}
                 >
                   <T size={large ? 17 : 14} color={pink}>
-                    {enemy.name} intends
+                    {tiny ? "Next" : enemy.name + " intends"}
                   </T>{" "}
                   ·{" "}
                   {incoming === "ultimate"
                     ? enemy.signature
                     : kit[incoming].name}
                 </T>
-                <T size={large ? 16 : 13}>
+                <T numberOfLines={1} size={tiny ? 12 : large ? 16 : 13}>
                   {powerFor(incoming, e.build)} DMG
                   {incoming === "skill" ? " · 4 guard" : ""}
                 </T>
               </View>
-              {last && !short && (
+              {last && !short && !(web && compact) && (
                 <T
                   size={13}
                   style={{
@@ -538,6 +568,8 @@ export function Battle({
                                 ? {
                                     ...fight(s, m.enemy),
                                     mode: m.mode,
+                                    origin: m.origin,
+                                    opponent: m.opponent,
                                     builds: [buildOf(s), m.builds[1]],
                                   }
                                 : fight(
@@ -555,7 +587,10 @@ export function Battle({
                     title="Replay"
                     color={panel}
                     icon="play"
-                    onPress={() => play(cues(m.log))}
+                    onPress={() => {
+                      if (web) review(true);
+                      play(cues(m.log));
+                    }}
                   />
                 )}
               </View>
@@ -634,7 +669,7 @@ export function Battle({
                 />
               </View>
             )}
-            {!short && (
+            {!short && !(web && space < 590) && (
               <View
                 style={{
                   alignSelf: "center",
@@ -655,7 +690,7 @@ export function Battle({
                 />
                 <T size={large ? 15 : 12} color={accent}>
                   {p.energy === 4
-                    ? m.player.signature + " ready"
+                    ? look.signature + " ready"
                     : p.reversal
                       ? "Reversal · Fully guard to return 2 damage"
                       : "Reversal used"}
@@ -665,7 +700,7 @@ export function Battle({
             <Moves p={p} size={diameter} compact={compact} commit={commit} />
           </View>
         )}
-        {!short && nav}
+        {!web && !short && nav}
       </View>
       <Modal
         visible={menu}

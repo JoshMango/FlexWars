@@ -97,6 +97,25 @@ async function run() {
       ),
       "challenge",
     );
+
+    const sent = a.p.waitForResponse((response) =>
+      response.url().endsWith("/invites/report"),
+    );
+    await a.click("Skill");
+    await a.click("Skip");
+    await a.click("Ultimate");
+    await a.click("Skip");
+    assert.equal((await sent).status(), 200);
+    await a.click("Log");
+    await a.click("Attack Log");
+    await a.p.getByLabel("Replay attack against Pip").waitFor();
+    await b.click("Log");
+    await b.p.getByLabel("Replay defense against Pip").waitFor();
+    await b.p.getByText("Sora · Pip").waitFor();
+    await a.p.getByText("Lynx · Pip").waitFor();
+    await c.click("Log");
+    await c.p.getByText("No defenses yet").waitFor();
+    assert.equal(await c.p.getByLabel("Replay defense against Pip").count(), 0);
     await a.click("Social");
     await a.click("Remove friend");
     await a.p.getByLabel("Remove friend").waitFor({ state: "detached" });

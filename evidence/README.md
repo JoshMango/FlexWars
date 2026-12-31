@@ -2,6 +2,17 @@
 
 Run commands from `mobile/`. The complete setup and duel fixtures are in the [README](../README.md). The original GitHub checkout was commit `0a83b01`. Project files outside the clone were preserved.
 
+## Browser navigation and player logs
+
+These captures use isolated Chrome profiles, fictional players and a local server. From `mobile/`, run `npm run build:web` then `npm run test:web`. Run `node scripts/browser-shell.cjs` to repeat the navigation and guest challenge checks alone. New captures go to `mobile/test-results`.
+
+- [Active bot duel](web-arena.png) and [signed-in portrait](web-profile.png). Change the fighter name and outfit after round one, return to the same round and switch account state.
+- [Catalog filter](web-catalog.png) and [item artwork](web-items.png). Filter by name and effect, clear the search and compare tab positions.
+- [Incoming defense](web-defense.png) and [outgoing attack](web-attack.png). Finish a link duel from a second browser, check the result from each side, reject an invalid history secret and open the defender's replay.
+- [Narrow battle](web-small-battle.png) and [dark Shop](web-dark-shop.png). Phone layouts are simulated browser viewports. This pass covers web only.
+
+Logs describe local practice. An offline code needs the returned result. Older unreported attacks on your defense cannot be reconstructed.
+
 ## Challenge my Pip
 
 Results from the shared Expo project with a fresh web export and temporary local accounts. Older entries below describe their own builds.

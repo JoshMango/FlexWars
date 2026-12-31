@@ -49,6 +49,8 @@ function createServer(accounts, file) {
         () => fs.readFileSync(path.join(dir, "index.html"), "utf8"),
         accounts?.identity(req),
         accounts?.blocked,
+        accounts?.visibleDefense,
+        accounts?.displayName,
       );
     }
     // Rebuilds replace Metro's hashed filenames even while this server is open.

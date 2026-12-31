@@ -54,7 +54,10 @@ async function run() {
     assert.equal(before.battle.log.length, 1);
     await context.setOffline(true);
     // Stop the server too. The second tab has never seen this site.
-    await new Promise((resolve) => server.close(resolve));
+    await new Promise((resolve) => {
+      server.close(resolve);
+      server.closeAllConnections();
+    });
     await page.close();
     page = await context.newPage();
     const response = await page.goto(url);

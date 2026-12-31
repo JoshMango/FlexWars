@@ -1,3 +1,4 @@
+import { PerkArt } from "./PerkArt";
 import { shareCard } from "./card";
 import React, { useEffect, useState } from "react";
 import {
@@ -145,14 +146,23 @@ export function Upgrades({
     </>
   );
 }
-export function Items({ s, save, shop = false }: Screen & { shop?: boolean }) {
+export function Items({
+  s,
+  save,
+  shop = false,
+  query = "",
+}: Screen & { shop?: boolean; query?: string }) {
   const { panel, u, accent, muted } = useTheme();
+  const filtered = (Object.keys(items) as Perk[]).filter((k) =>
+    (items[k].name + " " + items[k].detail).toLowerCase().includes(query),
+  );
   return (
     <>
       <T color={muted}>
         Equip one perk at a time. Changes apply to your next leveled duel.
       </T>
-      {(Object.keys(items) as Perk[]).map((k) => {
+      {filtered.length === 0 && <T>No matching items.</T>}
+      {filtered.map((k) => {
         const { cost, name, detail } = items[k],
           owned = s.perks.includes(k),
           active = s.equipped === k;
@@ -164,10 +174,24 @@ export function Items({ s, save, shop = false }: Screen & { shop?: boolean }) {
               { borderColor: active ? accent : u.card.borderColor },
             ]}
           >
-            <T size={22} face="title">
-              {name}
-            </T>
-            <T>{detail}</T>
+            {web ? (
+              <View style={[u.row, { gap: 12 }]}>
+                <PerkArt kind={k} />
+                <View style={{ flex: 1, gap: 3 }}>
+                  <T size={22} face="title">
+                    {name}
+                  </T>
+                  <T>{detail}</T>
+                </View>
+              </View>
+            ) : (
+              <>
+                <T face="title" size={22}>
+                  {name}
+                </T>
+                <T>{detail}</T>
+              </>
+            )}
             {owned ? (
               <Button
                 title={(active ? "Unequip " : "Equip ") + name}
@@ -238,6 +262,14 @@ export function Send({ s, save, session, exit }: Page) {
       save((current) => ({
         ...current,
 
+        ...(web && revoke && target
+          ? {
+              revoked: [
+                ...(current.revoked ?? []),
+                { id: target.id, secret: target.secret },
+              ],
+            }
+          : {}),
         archived: revoke
           ? current.archived?.filter((x) => x.id !== target?.id)
           : [
@@ -448,7 +480,7 @@ export function Invite({
         cache(!!body.offline);
         set(body.snapshot);
         if (session && !conflict) {
-          save(challenge(s, body.snapshot, id));
+          save(challenge(s, body.snapshot, id, false, web));
           enter();
         }
       })
@@ -495,6 +527,12 @@ export function Invite({
               ? "Offline practice · Cached defense. Visibility may have changed."
               : "Local practice."}
           </T>
+          {web && !offline && (
+            <T color={muted}>
+              Your opponent can replay your fighter and moves in their Defense
+              Log.
+            </T>
+          )}
           {conflict && (
             <>
               <T>
@@ -524,6 +562,7 @@ export function Invite({
                   snapshot,
                   id,
                   offline,
+                  web,
                 ),
               );
               enter();

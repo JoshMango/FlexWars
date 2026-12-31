@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import {
   View,
+  TextInput,
+  Platform,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
@@ -88,17 +90,30 @@ export function Catalog({
   save,
   done,
   studio,
-}: { studio: () => void; done: () => void } & Screen) {
+  itemsPage,
+}: { itemsPage?: boolean; studio: () => void; done: () => void } & Screen) {
   const { u, panel, bg, accent, muted, gold, light, line } = useTheme();
   const [tab, set] = useState<(typeof sections)[number]>("Bundles");
-  const [shop, select] = useState(false);
+  const [nativeShop, select] = useState(false);
+  const web = Platform.OS === "web",
+    shop = web ? itemsPage : nativeShop;
+  const [text, search] = useState("");
+  const query = text.trim().toLowerCase();
   const [preview, show] = useState<number>();
   const slot = slots.find((k) => k === tab);
   const f = s.fighter,
     look = preview === undefined ? f : dress(f, preview, slot);
   const orbit = useOrbit(),
     { width, height } = useWindowDimensions();
-  const wide = width >= 900;
+  const wide = web ? width >= 820 || height < 500 : width >= 900;
+  const small = web && height < 690;
+  const matches = collection
+    .map((c, i) => ({ c, i }))
+    .filter(({ c }) =>
+      (c.name + " " + (slot ? c.parts[slots.indexOf(slot)] : c.parts.join(" ")))
+        .toLowerCase()
+        .includes(query),
+    );
   function change(k: typeof tab) {
     show(undefined);
     set(k);
@@ -112,16 +127,22 @@ export function Catalog({
         flexDirection: wide ? "row" : "column",
       }}
     >
-      <View style={wide ? { flex: 1, justifyContent: "center" } : undefined}>
+      <View
+        style={
+          wide ? { flex: web ? 0.8 : 1, justifyContent: "center" } : undefined
+        }
+      >
         <View style={[u.row, { paddingHorizontal: 16, paddingVertical: 7 }]}>
-          <T face="title" size={28}>
-            Shop
-          </T>
+          {!web && (
+            <T face="title" size={28}>
+              Shop
+            </T>
+          )}
           <View style={u.row}>
             <Icon id="coin" color={gold} />
             <T color={gold}>{s.points} pts</T>
           </View>
-          <Button title="My Pip" color={panel} onPress={studio} />
+          {!web && <Button title="My Pip" color={panel} onPress={studio} />}
           <Button title="Done" onPress={done} />
         </View>
         <View>
@@ -133,12 +154,18 @@ export function Catalog({
             reduced={s.settings.reduced}
             lite={s.settings.lite}
             height={
-              wide ? Math.min(height * 0.66, 540) : Math.min(274, height * 0.29)
+              web
+                ? wide
+                  ? Math.max(100, Math.min(height - 220, 500))
+                  : Math.min(216, height * (small ? 0.17 : 0.235))
+                : wide
+                  ? Math.min(height * 0.66, 540)
+                  : Math.min(274, height * 0.29)
             }
           />
           {!s.settings.lite && (
             <View style={StyleSheet.absoluteFill}>
-              <OrbitPad orbit={orbit} />
+              <OrbitPad orbit={orbit} compact={web && width < 500} />
             </View>
           )}
         </View>
@@ -192,23 +219,72 @@ export function Catalog({
         </View>
       </View>
       <View style={{ flex: 1, minHeight: 0, paddingHorizontal: 12 }}>
-        <View style={[u.row, { paddingVertical: 4 }]}>
-          {["Catalog", "Items"].map((label, i) => (
-            <Button
-              style={{ flex: 1 }}
-              title={label}
-              key={label}
-              color={shop === !!i ? accent : panel}
-              onPress={() => {
-                select(!!i);
+        {web ? (
+          <View
+            style={[
+              u.row,
+              {
+                alignSelf: "flex-start",
+                width: "100%",
+                maxWidth: 445,
+                marginVertical: small ? 4 : 12,
+                borderRadius: 25,
+                backgroundColor: panel,
+                paddingHorizontal: 12,
+                borderColor: line,
+                borderWidth: 1,
+              },
+            ]}
+          >
+            <Icon id="search" size={19} color={muted} />
+            <TextInput
+              style={{
+                flex: 1,
+                minWidth: 0,
+                height: small ? 38 : 44,
+                fontFamily: "body",
+                fontSize: 16,
+                color: muted,
+              }}
+              accessibilityLabel={shop ? "Search items" : "Search catalog"}
+              value={text}
+              placeholderTextColor={muted}
+              placeholder={shop ? "Search items" : "Search catalog"}
+              onChangeText={(value) => {
+                search(value);
                 show(undefined);
               }}
             />
-          ))}
-        </View>
+            {!!text && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
+                style={u.action}
+                onPress={() => search("")}
+              >
+                <Icon id="close" size={18} />
+              </Pressable>
+            )}
+          </View>
+        ) : (
+          <View style={[u.row, { paddingVertical: 4 }]}>
+            {["Catalog", "Items"].map((label, i) => (
+              <Button
+                style={{ flex: 1 }}
+                title={label}
+                key={label}
+                color={shop === !!i ? accent : panel}
+                onPress={() => {
+                  select(!!i);
+                  show(undefined);
+                }}
+              />
+            ))}
+          </View>
+        )}
         {shop ? (
           <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
-            <Items s={s} save={save} shop />
+            <Items s={s} save={save} shop query={query} />
           </ScrollView>
         ) : (
           <>
@@ -228,7 +304,10 @@ export function Catalog({
                 ))}
               </ScrollView>
             </View>
-            <ScrollView key={tab} contentContainerStyle={{ paddingBottom: 18 }}>
+            <ScrollView
+              key={tab + query}
+              contentContainerStyle={{ paddingBottom: 18 }}
+            >
               <T color={muted} size={14} style={{ paddingVertical: 8 }}>
                 {tab === "Bundles"
                   ? "Choose a full look. Mix pieces in the tabs above."
@@ -242,7 +321,8 @@ export function Catalog({
                   gap: 8,
                 }}
               >
-                {collection.map((c, i) => {
+                {!matches.length && <T>No matching looks.</T>}
+                {matches.map(({ c, i }) => {
                   const active = slot
                     ? f.outfit?.[slot] === i &&
                       !(slot === "Head" && f.crown) &&
@@ -270,7 +350,8 @@ export function Catalog({
                         else save(wear(s, i, slot));
                       }}
                       style={{
-                        width: wide ? "31.8%" : "48.5%",
+                        width:
+                          wide && (!web || width >= 1050) ? "31.8%" : "48%",
                         borderWidth: 2,
                         borderColor: active || preview === i ? accent : line,
                         borderRadius: 22,

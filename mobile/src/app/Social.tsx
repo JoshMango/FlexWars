@@ -239,7 +239,18 @@ export function Social({
                 title={"Battle " + d.fighter.name}
                 disabled={locked}
                 onPress={() => {
-                  save({ ...s, battle: versus(s, v) });
+                  save({
+                    ...s,
+                    battle: {
+                      ...versus(s, v),
+                      ...(Platform.OS === "web"
+                        ? {
+                            opponent: p.name,
+                            origin: { profile: p.id, user: session?.id },
+                          }
+                        : {}),
+                    },
+                  });
                   enter();
                 }}
               />
@@ -284,22 +295,27 @@ export function Social({
       </T>
       {arena && (
         <>
-          <View style={u.row}>
-            {(["Battle", "Friends", "Public"] as const).map((k) => (
-              <Button
-                key={k}
-                title={k === "Battle" ? "Bot" : k}
-                style={{ flex: 1 }}
-                color={page === k ? accent : panel}
-                onPress={() => navigate(k)}
-              />
-            ))}
-          </View>
+          {Platform.OS !== "web" && (
+            <View style={u.row}>
+              {(["Battle", "Friends", "Public"] as const).map((k) => (
+                <Button
+                  key={k}
+                  title={k === "Battle" ? "Bot" : k}
+                  style={{ flex: 1 }}
+                  color={page === k ? accent : panel}
+                  onPress={() => navigate(k)}
+                />
+              ))}
+            </View>
+          )}
           <T>
             {everyone
               ? "Players who enabled public challenges."
               : "Challenge an accepted friend’s saved defense."}{" "}
-            These are offline opponents.
+            These are offline opponents.{" "}
+            {Platform.OS === "web"
+              ? "They can replay your fighter and moves in their Defense Log."
+              : ""}
           </T>
         </>
       )}

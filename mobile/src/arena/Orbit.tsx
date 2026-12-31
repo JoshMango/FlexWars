@@ -30,7 +30,13 @@ function makeOrbit() {
 export function useOrbit() {
   return useState(makeOrbit)[0];
 }
-export function OrbitPad({ orbit }: { orbit: ReturnType<typeof useOrbit> }) {
+export function OrbitPad({
+  orbit,
+  compact = false,
+}: {
+  compact?: boolean;
+  orbit: ReturnType<typeof useOrbit>;
+}) {
   const { panel, accent } = useTheme();
   return (
     <View style={{ flex: 1 }}>
@@ -61,7 +67,7 @@ export function OrbitPad({ orbit }: { orbit: ReturnType<typeof useOrbit> }) {
             borderRadius: 20,
           }}
         >
-          ↻ Drag to rotate
+          {compact ? "↻" : "↻ Drag to rotate"}
         </T>
       </Pressable>
     </View>

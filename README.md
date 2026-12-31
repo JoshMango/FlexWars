@@ -7,7 +7,7 @@ The playable local prototype lives in [mobile](mobile). See [engineering notes](
 
 ## Challenge my Pip
 
-A first direct visit opens a skippable 3D tutorial. Return visits resume the game. Replay the opening from the Battle menu for practice. A challenge link bypasses the tutorial. All progression and results are local to this installation.
+A first direct visit opens a skippable 3D tutorial. Return visits resume the game. Replay the opening from the browser sidebar or the native Battle menu for practice. A challenge link bypasses the tutorial. All progression and results are local to this installation.
 
 ### Two-player demo
 
@@ -30,7 +30,16 @@ Web players can save a portrait card for Instagram when 3D rendering is availabl
 
 ## Play in a browser
 
-The browser and Android editions share the Expo game, 3D fighters, combat resolver, training sets, equipment, replay inbox, light and dark appearances, and sound effects. Battle fills the viewport. Health, energy and the opponent’s intent sit above the fighters. Tap a circular move below them to act. The floating tabs move to the top on wide screens. Very short landscape windows put them in the menu.
+The browser and Android editions share the Expo game, 3D fighters, combat resolver, training sets, equipment, replay inbox, light and dark appearances, and sound effects. Battle fills the available play area. Health, energy and the opponent’s intent sit above the fighters. Tap a circular move below them to act. In a browser, use the top-left menu button to hide or restore the sidebar. Back returns to the last page. The top-right Sign in/register button becomes your Pip portrait during a local account session. Desktop and phone browsers keep section tabs centered above the content. Android and iOS retain their native navigation.
+
+### Browser controls
+
+- **Battle → Bot** uses your latest saved appearance, even if you customize between turns. The active duel keeps its starting level, perk, HP and move history. Replays show the recorded appearance.
+- **Shop → Catalog** filters collections by name or piece. Choose a slot to narrow the matches. **Shop → Items** searches perk names and effects. The search box stays above the scrolling results.
+- **Log → Defense Log** shows reported challenges against your shared Pip and imported FR1 results. Use Refresh to check again. **Attack Log** lists your own completed player challenges. Select a row to replay it from your side. Bot history remains in Fight record.
+- Attack history is saved in the current browser. Signed-in defenses are retrieved with your local account. For guest links, use the browser that created the link. Automatic reporting requires the same local server and a valid, accessible defense. It shares the challenger’s fighter, level, perk and moves with the defender. Offline code battles need a returned FR1 code. Older defenses that were never reported cannot be recovered.
+
+[Browser arena](evidence/web-arena.png) · [Shop search](evidence/web-catalog.png) · [Items](evidence/web-items.png) · [Defense Log](evidence/web-defense.png) · [Attack Log](evidence/web-attack.png)
 
 From a fresh checkout, use Node 22.17 or later in the 22.x line and run the following commands. No Android SDK is needed for the web build.
 
@@ -78,7 +87,7 @@ On macOS with Xcode use `npm run ios`. For a browser development session with li
 - **Battle** opens on the exhibition after the tour. Read the incoming attack. Try Skill, Basic Attack, Ultimate. Watch the two front shots, tap 2× or skip. The first completed exhibition awards one wearable crown regardless of outcome.
 - **Train** offers three tasks per set. Quick includes trivia, arithmetic and an explicit number rule, each with 20 seconds. Chill asks for the odd tile. Memory lets you study and hide a code. Each correct answer earns 10 Points on completion, up to 30 per set.
 - **My Pip → Design** changes the name, coat, crown, shades, Ultimate name, effect and color. Solar shades cost 30 Points once. Preview is cosmetic. A match already in progress keeps its starting build. Tap Rematch after customizing.
-- **Fight record** is in the top-right ☰ menu in Battle and under the clock icon in Train and My Pip. Open past results and replays, check achievements, choose three defense moves and save a snapshot. Share its FW1 code through the device share sheet. A friend can paste it in Fight record to challenge the saved defense offline.
+- **Fight record** is in the browser sidebar. On native phones it is in the top-right Battle menu and under the clock icon in Train and My Pip. Open past results and replays, check achievements, choose three defense moves and save a snapshot. Share its FW1 code through the device share sheet. A friend can paste it in Fight record to challenge the saved defense offline.
 - **Defense inbox** lets you see how a friend played against your fighter. After a challenge, the challenger can share the FR1 result code under the recap. Paste it into Fight record, tap Save defense replay and open it from the inbox. The defending fighter appears on the left. The app keeps the last 10 distinct defense snapshots and up to 20 imported replays. The same builds and moves produce one inbox entry. Codes are unverified, and imported replays cannot change rewards or win counts.
 - **☰ → Settings → Appearance** opens the theme controls from Battle. New guests start with a daylight arena and light menus. Dark mode changes the backdrop to sunset. Saved preferences and fighter colors survive restarts. Settings also includes a rules guide, 2× playback, silent mode, reduced motion and lightweight vector graphics.
 

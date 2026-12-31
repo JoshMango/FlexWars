@@ -177,25 +177,21 @@ function directory(file) {
           .all(id),
         page: offset,
         more: list.length > 10,
-        publicList: list
-          .slice(0, 10)
-          .map(({ name, id, data }) => ({
-            id,
-            name,
-            snapshot: JSON.parse(data),
-          })),
+        publicList: list.slice(0, 10).map(({ name, id, data }) => ({
+          id,
+          name,
+          snapshot: JSON.parse(data),
+        })),
         token,
         shared: !!db.prepare("SELECT card FROM players WHERE id=?").get(id)
           .card,
-        people: connections
-          .all(id, id, id, id)
-          .map((p) => ({
-            ...p,
-            snapshot:
-              p.status === "friend"
-                ? JSON.parse(posted.get(p.id)?.data ?? "null")
-                : undefined,
-          })),
+        people: connections.all(id, id, id, id).map((p) => ({
+          ...p,
+          snapshot:
+            p.status === "friend"
+              ? JSON.parse(posted.get(p.id)?.data ?? "null")
+              : undefined,
+        })),
         self: found?.id === id,
         found:
           found && (found.id === id || blocked(id, found.id)) ? null : found,
@@ -207,6 +203,24 @@ function directory(file) {
   return {
     handle,
     blocked,
+    displayName(id) {
+      return profile.get(id)?.name;
+    },
+    visibleDefense(viewer, id) {
+      if (!viewer || !id || viewer === id || blocked(viewer, id)) return;
+      const row = posted.get(id);
+      if (!row) return;
+      if (!row.listed) {
+        const [a, b] = [viewer, id].sort();
+        if (
+          !db
+            .prepare("SELECT 1 FROM links WHERE a=? AND b=? AND accepted=1")
+            .get(a, b)
+        )
+          return;
+      }
+      return JSON.parse(row.data);
+    },
     identity(req) {
       const session = sessions.get(
         req.headers.authorization?.replace(/^Bearer /, ""),

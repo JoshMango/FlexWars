@@ -6,6 +6,9 @@ import { Move, Pair, resolve, Round, start, vesper } from "../game/duel";
 import { answer, begin, Mode, SetState } from "../training/sets";
 export type Match = {
   id: number;
+  origin?: { invite?: string; profile?: string; user?: string };
+  opponent?: string;
+  finishedAt?: number;
   mode: "exhibition" | "local defense" | "challenge" | "practice";
   builds?: Pair<Build>;
   player: Fighter;
@@ -29,6 +32,9 @@ export type Save = {
   journey?: Journey;
   completed: string[];
   invitedBy?: string;
+  olderAttacks?: Match[];
+  revoked?: { id: string; secret: string }[];
+  reports?: { key: string; match: Match }[];
   archived?: { id: string; secret: string }[];
   shared?: {
     card?: boolean;

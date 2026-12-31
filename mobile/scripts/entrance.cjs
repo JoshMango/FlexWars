@@ -45,11 +45,9 @@ async function run() {
       window.cues.some((u) => u.includes("/swoop.")),
     );
     await tap("Skip tutorial");
-    await tap("Battle menu");
     await tap("Settings");
     for (const key of ["Dark mode", "mute", "reduced", "lite"]) await tap(key);
     await p.reload();
-    await tap("Battle menu");
     await tap("Play tutorial");
     await by("Enable sound").waitFor();
     assert.equal(await by("Replay entrance").count(), 0);

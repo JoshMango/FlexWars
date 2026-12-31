@@ -1,6 +1,6 @@
 # FlexWars development
 
-Build the Android game in `mobile/` with Expo, React Native and strict TypeScript. Keep iOS portable. The original workspace briefs contain fragments of two designs. The current brief, [rules](README.md#combat) and [playbook](SKILLS.md) keep Train, Design and Battle independent across the five primary tabs.
+Build the Android game in `mobile/` with Expo, React Native and strict TypeScript. Keep iOS portable. The original workspace briefs contain fragments of two designs. The current brief, [rules](README.md#combat) and [playbook](SKILLS.md) keep Train, Design and Battle independent across native and browser navigation.
 
 1. Keep combat deterministic and simultaneous. No training questions, deadlines, balances or renderer state in battle rules. Test the worked examples before changing the UI.
 2. Give a new guest a fully playable fighter and exhibition. Keep Basic Attack, Skill, Ultimate and automatic Reversal readable on a small phone. Preserve the local mode label.
@@ -17,5 +17,7 @@ Build the Android game in `mobile/` with Expo, React Native and strict TypeScrip
 12. Keep test accounts on loopback. No credential entry on plain HTTP LAN previews. Verify that only accepted friends can access friends-only snapshots. Test opt-in public visibility, invitation access, blocking and withdrawal separately. External sign-in, contact imports and publication require separate integration and authorization.
 
 13. Run the multi-tab challenge test and the Pip purchases test against a fresh web export. Test link previews without sending messages. Do not mix cached practice with verified results.
+
+14. Keep WebFrame and browser history behavior scoped to the browser. Check open and collapsed navigation, fixed subtabs, search and outfit changes after a turn. Exercise defense access with unrelated accounts and guest links. Keep server-delivered logs separate from verified progression.
 
 The root workspace briefs remain available outside this clone. Keep these repository instructions, the README and SKILLS in sync with the application.

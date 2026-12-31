@@ -109,7 +109,7 @@ async function test() {
     await get("Rematch").waitFor();
     assert.equal((await state()).matches[0].player.outfit.Head, 1);
     await p.reload();
-    await get("Battle menu").waitFor();
+    await get("Main menu").waitFor();
     await tap("Train");
     await tap("Power practice");
     await tap("Basic Attack · 6 damage");

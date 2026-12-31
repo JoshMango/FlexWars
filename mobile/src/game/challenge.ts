@@ -131,12 +131,16 @@ export function challenge(
   snapshot: Snapshot,
   id: string,
   offline = false,
+  webLink = false,
 ): Save {
   if (locked(s) || !unpack(snapshot)) return s;
   return {
     ...s,
     intro: false,
-    battle: versus(s, snapshot),
+    battle: {
+      ...versus(s, snapshot),
+      ...(webLink && !offline ? { origin: { invite: id } } : {}),
+    },
     journey: s.completed.includes(id)
       ? undefined
       : { id, snapshot, stage: "first", index: 0, offline },
@@ -179,6 +183,6 @@ export function again(s: Save, upgrade = false): Save {
       upgrade: upgrade ? next.level : undefined,
       first: s.battle ?? undefined,
     },
-    battle: versus(next, j.snapshot),
+    battle: { ...versus(next, j.snapshot), origin: s.battle?.origin },
   };
 }

@@ -1,6 +1,9 @@
 // Local, unranked challenges. This server never settles currency or verified wins.
 const { DatabaseSync } = require("node:sqlite");
 const { randomBytes, createHash } = require("node:crypto");
+const { isDeepStrictEqual } = require("node:util");
+// Older FW1 cards can serialize identical fighter fields in a different order.
+const contents = (card) => JSON.parse(decodeURIComponent(card.slice(4)));
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 const idPattern = /^[a-f0-9]{32}$/;
 function decode(snapshot) {
@@ -81,8 +84,20 @@ function invitations(file = ":memory:") {
 
   db.exec("CREATE TABLE IF NOT EXISTS cards(id TEXT PRIMARY KEY,image BLOB)");
   const card = db.prepare("SELECT image FROM cards WHERE id=?");
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS duels(ticket TEXT PRIMARY KEY,invite TEXT,owner TEXT,actor TEXT,played INTEGER,pair TEXT);CREATE INDEX IF NOT EXISTS owner_duels ON duels(owner);CREATE INDEX IF NOT EXISTS invite_duels ON duels(invite)",
+  );
   const find = db.prepare("SELECT * FROM invites WHERE id=?");
-  async function handle(req, res, path, index, account, blocked) {
+  async function handle(
+    req,
+    res,
+    path,
+    index,
+    account,
+    blocked,
+    visibleDefense,
+    displayName,
+  ) {
     const reply = (status, body, type = "application/json") => {
       res.writeHead(status, {
         "Content-Type": type,
@@ -156,7 +171,84 @@ function invitations(file = ":memory:") {
         raw += data;
         if (raw.length > 1400000) return fail("Too long");
       }
-      const { snapshot, id, secret, preview } = JSON.parse(raw);
+
+      const body = JSON.parse(raw);
+      if (path === "/invites/report") {
+        const { ticket, invite, profile, attacker, defender } = body;
+        if (raw.length > 9000 || !idPattern.test(ticket) || !decode(attacker))
+          return fail("Invalid replay.");
+        let owner, target;
+        if (invite) {
+          const row = idPattern.test(invite) && find.get(invite);
+          if (!row || row.revoked || row.expires <= Date.now())
+            return fail("Challenge unavailable.", 410);
+          target = JSON.parse(row.recipe);
+          owner = target.owner;
+        } else if (typeof profile === "string" && account) {
+          owner = profile;
+          target = visibleDefense?.(account, profile);
+        }
+        if (
+          !target ||
+          (account && owner && (account === owner || blocked?.(account, owner)))
+        )
+          return fail("Defense unavailable.", 403);
+        if (
+          !isDeepStrictEqual(contents(target.card), contents(defender.card)) ||
+          target.build.level !== defender.build.level ||
+          target.build.perk !== defender.build.perk
+        )
+          return fail("Defense changed.", 409);
+        // Store only move plans and fighters. Recipients compute their own local replay.
+        const clean = (x) => ({
+          card: x.card,
+          rules: "pip.v2",
+          build: { level: x.build.level, perk: x.build.perk },
+          lifetime: 0,
+        });
+        db.prepare("INSERT OR IGNORE INTO duels VALUES(?,?,?,?,?,?)").run(
+          ticket,
+          invite ?? null,
+          owner ?? null,
+          account ?? null,
+          Date.now(),
+          JSON.stringify([clean(target), clean(attacker)]),
+        );
+        return reply(200, { ok: true });
+      }
+      if (path === "/invites/history") {
+        const { links } = body;
+        if (!Array.isArray(links) || links.length > 200)
+          return fail("Invalid links.");
+        const rows = account
+          ? db.prepare("SELECT * FROM duels WHERE owner=?").all(account)
+          : [];
+        const owned = db.prepare(
+          "SELECT * FROM duels WHERE invite=? AND owner IS NULL",
+        );
+        for (const { id, secret } of links) {
+          if (
+            idPattern.test(id) &&
+            typeof secret === "string" &&
+            find.get(id)?.secret === hash(secret)
+          )
+            rows.push(...owned.all(id));
+        }
+        return reply(200, {
+          records: rows
+            .filter((r) => !(account && r.actor && blocked?.(account, r.actor)))
+            .map((r) => ({
+              key: r.ticket,
+              name:
+                r.actor && account === r.owner
+                  ? displayName?.(r.actor)
+                  : undefined,
+              time: r.played,
+              pair: JSON.parse(r.pair),
+            })),
+        });
+      }
+      const { snapshot, id, secret, preview } = body;
       if (path === "/invites/revoke") {
         const r = db
           .prepare("UPDATE invites SET revoked=1 WHERE id=? AND secret=?")

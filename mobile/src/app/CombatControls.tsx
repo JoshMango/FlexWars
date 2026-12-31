@@ -10,11 +10,13 @@ export function Meter({
   s,
   right = false,
   large,
+  small = false,
 }: {
   name: string;
   s: Stats;
   right?: boolean;
   large: boolean;
+  small?: boolean;
 }) {
   const { ink, muted, light, aqua } = useTheme();
   const direction = right ? "row-reverse" : "row";
@@ -32,12 +34,12 @@ export function Meter({
         <T
           numberOfLines={1}
           face="title"
-          size={large ? 28 : 20}
+          size={small ? 16 : large ? 28 : 20}
           style={{ flexShrink: 1 }}
         >
           {name}
         </T>
-        <T size={large ? 16 : 12}>
+        <T numberOfLines={1} size={small ? 11 : large ? 16 : 12}>
           {s.hp}/{maxHP(s.build)} HP
         </T>
       </View>

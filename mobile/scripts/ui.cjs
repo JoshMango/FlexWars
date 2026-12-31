@@ -46,12 +46,6 @@ async function main() {
     const state = () =>
       page.evaluate(() => JSON.parse(localStorage.getItem("flexwars.v1")));
     const click = async (name) => {
-      const menu = page.getByLabel("Battle menu", { exact: true });
-      if (
-        (name === "Settings" || name === "Fight record") &&
-        (await menu.isVisible())
-      )
-        await menu.click();
       await page.getByLabel(name, { exact: true }).click({ timeout: 9000 });
     };
     const text = async (name) =>
@@ -78,12 +72,18 @@ async function main() {
       await page.waitForFunction(
         () => {
           const r = document.querySelector("canvas")?.getBoundingClientRect();
-          return r && r.width === innerWidth && r.height === innerHeight;
+          return (
+            r &&
+            r.x > 0 &&
+            r.y > 0 &&
+            Math.abs(r.right - innerWidth) < 2 &&
+            Math.abs(r.bottom - innerHeight) < 2
+          );
         },
         undefined,
         { timeout: 6000 },
       );
-      for (const name of ["Skill", "Basic Attack", "Ultimate", "Battle menu"]) {
+      for (const name of ["Skill", "Basic Attack", "Ultimate", "Main menu"]) {
         const box = await page.getByLabel(name, { exact: true }).boundingBox();
         assert(
           box &&
@@ -97,9 +97,10 @@ async function main() {
       if (width === 812) await snap("landscape-web");
     }
     await page.setViewportSize({ width: 390, height: 844 });
-    await click("Battle menu");
+    await click("Main menu");
     await snap("menu-web");
-    await click("Resume");
+    assert.equal(await page.getByLabel("Train", { exact: true }).count(), 0);
+    await click("Main menu");
     await click("Settings");
     await click("Dark mode");
     await click("Close");
@@ -219,7 +220,7 @@ async function main() {
     assert.equal((await state()).inbox.length, 1);
     await click("Close replay");
     await page.reload();
-    await page.getByLabel("Battle menu", { exact: true }).waitFor();
+    await page.getByLabel("Main menu", { exact: true }).waitFor();
     await click("Fight record");
     await click("Defense replay against Kiwi");
     await snap("defense-web");

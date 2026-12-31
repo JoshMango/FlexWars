@@ -1,3 +1,5 @@
+import { WebFrame } from "./src/app/WebFrame";
+import { History, useReports } from "./src/app/History";
 import {
   Coach,
   Invite,
@@ -49,7 +51,13 @@ import {
   TemporarySaveWarning,
 } from "./src/app/browser";
 const tabs = ["Train", "Battle", "Shop", "Leaderboard", "Social"] as const;
-type Route =
+const web = Platform.OS === "web";
+export type Route =
+  | "Items"
+  | "Level Up"
+  | "Build"
+  | "Attack Log"
+  | "Defense Log"
   | (typeof tabs)[number]
   | "Invite"
   | "Coach"
@@ -111,28 +119,55 @@ function Game() {
   );
   const [session, connect] = useState<Session>();
 
+  useReports(s, save, session);
   const [pip, page] = useState<"Design" | "Level Up" | "Build">("Design");
   const [ready, mark] = useState(Platform.OS === "web");
   const [pending, invite] = useState<string | undefined>(() =>
     Platform.OS === "web" ? linkId(location.href) : undefined,
   );
-  const [tab, go] = useState<Route>(() => {
+  const [stack, navigate] = useState<Route[]>(() => {
     const view =
       Platform.OS === "web"
         ? new URLSearchParams(location.search).get("view")
         : null;
     const route =
-      view === "catalog"
-        ? "Shop"
-        : [...tabs, "Create" as const, "Tutorial" as const].find(
-            (k) => k.toLowerCase() === view,
-          );
-    return pending !== undefined
-      ? "Invite"
-      : landing(s) === "Battle"
-        ? (route ?? "Battle")
-        : landing(s);
+      view === "log"
+        ? "Defense Log"
+        : view === "catalog"
+          ? "Shop"
+          : [...tabs, "Create" as const, "Tutorial" as const].find(
+              (k) => k.toLowerCase() === view,
+            );
+    return [
+      pending !== undefined
+        ? "Invite"
+        : landing(s) === "Battle"
+          ? (route ?? "Battle")
+          : landing(s),
+    ];
   });
+  const tab = stack[stack.length - 1];
+  const [expanded, show] = useState(true);
+  const [bots, choose] = useState(false);
+  const go = useCallback((to: Route) => {
+    choose(false);
+    navigate((pages) => {
+      const current = pages.at(-1);
+      if (
+        !web ||
+        ["Tutorial", "Invite", "Coach", "Practice"].includes(current!) ||
+        ["Tutorial", "Invite", "Coach"].includes(to)
+      )
+        return [to];
+      if (current === to) return pages;
+      return [...pages.slice(-30), to];
+    });
+  }, []);
+  const pop = () => {
+    choose(false);
+    navigate((pages) => (pages.length > 1 ? pages.slice(0, -1) : ["Battle"]));
+  };
+  const hasBack = stack.length > 1 || tab !== "Battle";
   React.useEffect(() => {
     if (Platform.OS === "web") {
       const update = () => {
@@ -169,7 +204,7 @@ function Game() {
       .catch(() => {})
       .finally(() => mark(true));
     return () => sub.remove();
-  }, []);
+  }, [go]);
   const clearLink = useCallback(() => {
     if (
       Platform.OS === "web" &&
@@ -182,11 +217,11 @@ function Game() {
   const accept = useCallback(() => {
     clearLink();
     go(landing(ref.current));
-  }, [clearLink]);
+  }, [clearLink, go]);
   const [celebrate, cheer] = useState(false);
   const [last, back] = useState<Route>("Battle");
   const [record, select] = useState<Match>();
-  const exit = () => go(last);
+  const exit = () => (web ? pop() : go(last));
   if (!ready) return <View style={{ flex: 1, backgroundColor: bg }} />;
   function open(page: Route) {
     if (
@@ -244,20 +279,37 @@ function Game() {
       {error && <T color={pink}>Storage unavailable. Free space and retry.</T>}
     </>
   );
-  if (tab === "Tutorial" || tab === "Shop" || tab === "Practice")
-    return (
-      <Theme.Provider value={palette}>
-        <FeedbackProvider s={s}>
+  const sub = web
+    ? tab === "Build" || tab === "Level Up"
+      ? tab
+      : "Design"
+    : pip;
+  const design = tab === "Create" || tab === "Build" || tab === "Level Up";
+  const store = tab === "Shop" || tab === "Items";
+  const play = (m: Match) => {
+    select(m);
+    go("Replay");
+  };
+  const leave = () => {
+    save({ ...s, battle: null, journey: undefined });
+    go("Battle");
+  };
+  function content() {
+    if (tab === "Tutorial" || store || tab === "Practice")
+      return (
+        <>
           <SafeAreaView
-            edges={tab === "Shop" ? undefined : ["left", "right"]}
+            edges={store ? undefined : ["left", "right"]}
             style={{ flex: 1, backgroundColor: bg }}
           >
             <StatusBar
               barStyle={palette.light ? "dark-content" : "light-content"}
             />
             {warnings}
-            {tab === "Shop" ? (
+            {store ? (
               <Catalog
+                key={tab}
+                itemsPage={tab === "Items"}
                 s={s}
                 save={save}
                 studio={() => go("Create")}
@@ -292,13 +344,11 @@ function Game() {
               />
             )}
           </SafeAreaView>
-        </FeedbackProvider>
-      </Theme.Provider>
-    );
-  if (arena)
-    return (
-      <Theme.Provider value={palette}>
-        <FeedbackProvider s={s}>
+        </>
+      );
+    if (arena)
+      return (
+        <>
           <StatusBar
             barStyle={palette.light ? "dark-content" : "light-content"}
           />
@@ -306,19 +356,19 @@ function Game() {
             s={s}
             save={save}
             replay={tab === "Replay" ? record : undefined}
-            exit={() => go("Record")}
+            webBot={web && bots}
+            hideBot={() => choose(false)}
+            exit={() => (web ? pop() : go("Record"))}
             studio={() => go("Create")}
             open={open}
-            navigation={navigation}
+            navigation={web ? null : navigation}
             celebrate={celebrate}
             warnings={warnings}
           />
-        </FeedbackProvider>
-      </Theme.Provider>
-    );
-  return (
-    <Theme.Provider value={palette}>
-      <FeedbackProvider s={s}>
+        </>
+      );
+    return (
+      <>
         <View style={{ flex: 1, backgroundColor: palette.outer }}>
           <SafeAreaView
             style={[
@@ -330,50 +380,52 @@ function Game() {
             <StatusBar
               barStyle={palette.light ? "dark-content" : "light-content"}
             />
-            <View
-              style={[
-                u.row,
-                { paddingLeft: 17, paddingRight: 6, height: 55 },
-                wide && {
-                  height: 84,
-                  paddingHorizontal: 32,
-                  borderBottomWidth: 1,
-                  borderBottomColor: line,
-                },
-              ]}
-            >
-              <T
-                face="italic"
-                size={wide ? 39 : 31}
-                style={{ letterSpacing: -0.65 }}
+            {!web && (
+              <View
+                style={[
+                  u.row,
+                  { paddingLeft: 17, paddingRight: 6, height: 55 },
+                  wide && {
+                    height: 84,
+                    paddingHorizontal: 32,
+                    borderBottomWidth: 1,
+                    borderBottomColor: line,
+                  },
+                ]}
               >
-                FLEX
-                <T face="italic" size={wide ? 39 : 31} color={accent}>
-                  WARS
+                <T
+                  face="italic"
+                  size={wide ? 39 : 31}
+                  style={{ letterSpacing: -0.65 }}
+                >
+                  FLEX
+                  <T face="italic" size={wide ? 39 : 31} color={accent}>
+                    WARS
+                  </T>
                 </T>
-              </T>
-              {wide && pending === undefined && navigation}
-              {pending === undefined && (
-                <View style={[u.row, { gap: wide ? 10 : 1 }]}>
-                  <View style={[u.row, { marginRight: 7, gap: 5 }]}>
-                    <Icon id="coin" color={gold} size={18} />
-                    <T color={gold} face="title" size={18}>
-                      {s.points} pts
-                    </T>
+                {wide && pending === undefined && navigation}
+                {pending === undefined && (
+                  <View style={[u.row, { gap: wide ? 10 : 1 }]}>
+                    <View style={[u.row, { marginRight: 7, gap: 5 }]}>
+                      <Icon id="coin" color={gold} size={18} />
+                      <T color={gold} face="title" size={18}>
+                        {s.points} pts
+                      </T>
+                    </View>
+                    <Action
+                      id="log"
+                      label="Fight record"
+                      go={() => open("Record")}
+                    />
+                    <Action
+                      id="settings"
+                      label="Settings"
+                      go={() => open("Settings")}
+                    />
                   </View>
-                  <Action
-                    id="log"
-                    label="Fight record"
-                    go={() => open("Record")}
-                  />
-                  <Action
-                    id="settings"
-                    label="Settings"
-                    go={() => open("Settings")}
-                  />
-                </View>
-              )}
-            </View>
+                )}
+              </View>
+            )}
             {warnings}
             <KeyboardAvoidingView
               style={{ flex: 1 }}
@@ -387,7 +439,7 @@ function Game() {
                         flexGrow: 1,
                         justifyContent: "center",
                         paddingVertical: 24,
-                        ...(!["Train", "Create"].includes(tab)
+                        ...(!(tab === "Train" || design)
                           ? {
                               width: "100%",
                               alignSelf: "center",
@@ -400,7 +452,15 @@ function Game() {
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
               >
-                {tab === "Share" ? (
+                {tab === "Attack Log" || tab === "Defense Log" ? (
+                  <History
+                    key={tab}
+                    defense={tab === "Defense Log"}
+                    s={s}
+                    session={session}
+                    play={play}
+                  />
+                ) : tab === "Share" ? (
                   <Send
                     s={s}
                     save={save}
@@ -453,30 +513,32 @@ function Game() {
                     }}
                     enter={() => go("Battle")}
                   />
-                ) : tab === "Create" ? (
+                ) : design ? (
                   <View>
-                    <View
-                      style={[
-                        u.row,
-                        {
-                          padding: 12,
-                          maxWidth: 550,
-                          width: "100%",
-                          alignSelf: "center",
-                        },
-                      ]}
-                    >
-                      {(["Design", "Level Up", "Build"] as const).map((k) => (
-                        <Button
-                          key={k}
-                          title={k}
-                          style={{ flex: 1 }}
-                          color={pip === k ? accent : palette.panel}
-                          onPress={() => page(k)}
-                        />
-                      ))}
-                    </View>
-                    {pip === "Design" ? (
+                    {!web && (
+                      <View
+                        style={[
+                          u.row,
+                          {
+                            padding: 12,
+                            maxWidth: 550,
+                            width: "100%",
+                            alignSelf: "center",
+                          },
+                        ]}
+                      >
+                        {(["Design", "Level Up", "Build"] as const).map((k) => (
+                          <Button
+                            key={k}
+                            title={k}
+                            style={{ flex: 1 }}
+                            color={pip === k ? accent : palette.panel}
+                            onPress={() => page(k)}
+                          />
+                        ))}
+                      </View>
+                    )}
+                    {sub === "Design" ? (
                       <Studio s={s} save={save} catalog={() => go("Shop")} />
                     ) : (
                       <View
@@ -486,7 +548,7 @@ function Game() {
                         ]}
                       >
                         <Model fighter={s.fighter} s={s} />
-                        {pip === "Level Up" ? (
+                        {sub === "Level Up" ? (
                           <Upgrades s={s} save={save} />
                         ) : (
                           <Items s={s} save={save} />
@@ -503,10 +565,7 @@ function Game() {
                     save={save}
                     exit={exit}
                     enter={() => go("Battle")}
-                    play={(m) => {
-                      select(m);
-                      go("Replay");
-                    }}
+                    play={play}
                   />
                 ) : (
                   <View style={u.pad}>
@@ -606,13 +665,40 @@ function Game() {
                 )}
               </ScrollView>
             </KeyboardAvoidingView>
-            {!wide && pending === undefined && (
+            {!web && !wide && pending === undefined && (
               <View style={{ paddingVertical: 8, paddingHorizontal: 10 }}>
                 {navigation}
               </View>
             )}
           </SafeAreaView>
         </View>
+      </>
+    );
+  }
+  const framed =
+    web &&
+    pending === undefined &&
+    !["Tutorial", "Practice", "Invite", "Coach"].includes(tab);
+  return (
+    <Theme.Provider value={palette}>
+      <FeedbackProvider s={s}>
+        {framed ? (
+          <WebFrame
+            tab={tab}
+            session={session}
+            s={s}
+            go={(to) => go(to === "Battle" && s.journey ? landing(s) : to)}
+            back={hasBack ? pop : undefined}
+            leave={leave}
+            open={expanded}
+            show={show}
+            bot={() => choose((v) => !v)}
+          >
+            {content()}
+          </WebFrame>
+        ) : (
+          content()
+        )}
       </FeedbackProvider>
     </Theme.Provider>
   );

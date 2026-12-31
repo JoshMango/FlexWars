@@ -67,7 +67,6 @@ async function run() {
     await click("Shop");
     await click("Done");
     await click("Battle");
-    await click("Battle menu");
     await click("Play tutorial");
     await click("Start tutorial");
     await click("Basic Attack · 3 damage");

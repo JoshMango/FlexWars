@@ -52,8 +52,12 @@ export function readReturn(s: Save, raw: string) {
   };
   return { code, match };
 }
-export function receive(s: Save, raw: string): Save {
+export function receive(
+  s: Save,
+  raw: string,
+  limit: number | undefined = 20,
+): Save {
   const result = readReturn(s, raw);
   if (!result || s.inbox?.some((item) => item.code === result.code)) return s;
-  return { ...s, inbox: [result, ...(s.inbox ?? [])].slice(0, 20) };
+  return { ...s, inbox: [result, ...(s.inbox ?? [])].slice(0, limit) };
 }

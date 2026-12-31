@@ -1,6 +1,6 @@
 import { Pressable } from "./feedback";
 import React, { useState } from "react";
-import { View, TextInput } from "react-native";
+import { View, TextInput, Platform } from "react-native";
 import { ShareCode } from "./ShareCode";
 import { readReturn, receive, saveDefense } from "../game/returns";
 import { Screen } from "./Battle";
@@ -150,7 +150,9 @@ export function Log({
         <Button
           title={duplicate ? "View saved replay" : "Save defense replay"}
           onPress={() => {
-            save(receive(s, code.trim()));
+            save(
+              receive(s, code.trim(), Platform.OS === "web" ? Infinity : 20),
+            );
             play(reply.match);
           }}
         />
