@@ -41,6 +41,31 @@ const endpoint =
     : process.env.EXPO_PUBLIC_SOCIAL_URL?.startsWith("https://")
       ? process.env.EXPO_PUBLIC_SOCIAL_URL
       : null;
+export type RestoreResult =
+  | { kind: "ok"; session: Session }
+  | { kind: "invalid" }
+  | { kind: "offline" };
+export async function restoreSession(token: string): Promise<RestoreResult> {
+  if (!endpoint || !token) return { kind: "offline" };
+  try {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token,
+      },
+      body: JSON.stringify({ action: "refresh" }),
+    });
+    if (response.status === 401) return { kind: "invalid" };
+    if (!response.ok) return { kind: "offline" };
+    const data = (await response.json()) as Session;
+    if (!data || typeof data.token !== "string" || typeof data.id !== "string")
+      return { kind: "offline" };
+    return { kind: "ok", session: data };
+  } catch {
+    return { kind: "offline" };
+  }
+}
 export function Social({
   s,
   save,

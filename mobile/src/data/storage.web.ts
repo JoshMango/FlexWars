@@ -1,7 +1,9 @@
 const key = "flexwars.v1";
+const sessionKey = "flexwars.session.v1";
 // Some file viewers and browser privacy modes block storage altogether.
 // Keep the session playable and tell the player it won't survive closing.
 let memory: string | null = null;
+let sessionMemory: string | null = null;
 export let temporary = false;
 export function read() {
   try {
@@ -25,5 +27,23 @@ export function write(json: string) {
       return;
     }
     throw error;
+  }
+}
+export function readSession(): string | null {
+  if (temporary) return sessionMemory;
+  try {
+    return localStorage.getItem(sessionKey);
+  } catch {
+    return sessionMemory;
+  }
+}
+export function writeSession(token: string | null) {
+  sessionMemory = token;
+  if (temporary) return;
+  try {
+    if (token) localStorage.setItem(sessionKey, token);
+    else localStorage.removeItem(sessionKey);
+  } catch {
+    // Keep token in memory if browser blocks localStorage.
   }
 }

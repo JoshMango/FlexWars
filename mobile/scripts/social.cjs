@@ -3,6 +3,7 @@ const { randomBytes, scrypt, timingSafeEqual } = require("node:crypto");
 const { promisify } = require("node:util");
 const derive = promisify(scrypt);
 const key = () => randomBytes(32).toString("hex");
+const sessionTtl = 7 * 24 * 3600000;
 // For the loopback development server. No sharing on the plain HTTP LAN preview.
 function directory(file) {
   const db = new DatabaseSync(file);
@@ -11,9 +12,17 @@ function directory(file) {
  CREATE TABLE IF NOT EXISTS profiles(id TEXT PRIMARY KEY,data TEXT,listed INTEGER DEFAULT 0);
  CREATE TABLE IF NOT EXISTS blocks(owner TEXT,target TEXT,PRIMARY KEY(owner,target));
  CREATE TABLE IF NOT EXISTS links(a TEXT,b TEXT,sender TEXT,accepted INTEGER,PRIMARY KEY(a,b));
+ CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,id TEXT NOT NULL,until INTEGER NOT NULL);
  `);
-  const sessions = new Map(),
-    recent = [];
+  const recent = [];
+  const pruneSessions = db.prepare("DELETE FROM sessions WHERE until<=?");
+  const getSession = db.prepare(
+    "SELECT id FROM sessions WHERE token=? AND until>?",
+  );
+  const putSession = db.prepare(
+    "INSERT OR REPLACE INTO sessions(token,id,until) VALUES(?,?,?)",
+  );
+  const delSession = db.prepare("DELETE FROM sessions WHERE token=?");
   const find = db.prepare("SELECT id,name FROM players WHERE id=? OR name=?");
   const profile = db.prepare("SELECT id,name FROM players WHERE id=?");
 
@@ -58,9 +67,9 @@ function directory(file) {
         page = 0,
       } = JSON.parse(raw);
       const now = Date.now();
-      for (const [k, v] of sessions) if (v.until < now) sessions.delete(k);
+      pruneSessions.run(now);
       let token = req.headers.authorization?.replace(/^Bearer /, "");
-      let id = sessions.get(token)?.id;
+      let id = token ? getSession.get(token, now)?.id : undefined;
       if (action === "join" || action === "login") {
         while (recent.length && recent[0] < now - 60000) recent.shift();
         if (recent.length >= 10) return fail("Try again in a minute", 429);
@@ -99,11 +108,11 @@ function directory(file) {
           id = row.id;
         }
         token = key();
-        sessions.set(token, { id, until: now + 3600000 });
+        putSession.run(token, id, now + sessionTtl);
       }
       if (!id) return fail("Sign in again", 401);
       if (action === "logout") {
-        sessions.delete(token);
+        delSession.run(token);
         return send(200, {});
       }
       if (action === "share") {
@@ -156,6 +165,10 @@ function directory(file) {
           db.prepare("DELETE FROM links WHERE a=? AND b=?").run(a, b);
       }
       const me = profile.get(id);
+      if (!me) {
+        delSession.run(token);
+        return fail("Sign in again", 401);
+      }
       const found =
         action === "search" && typeof query === "string"
           ? find.get(query.toUpperCase(), query)
@@ -222,10 +235,11 @@ function directory(file) {
       return JSON.parse(row.data);
     },
     identity(req) {
-      const session = sessions.get(
-        req.headers.authorization?.replace(/^Bearer /, ""),
-      );
-      return session && session.until > Date.now() ? session.id : undefined;
+      const token = req.headers.authorization?.replace(/^Bearer /, "");
+      if (!token) return undefined;
+      const now = Date.now();
+      pruneSessions.run(now);
+      return getSession.get(token, now)?.id;
     },
     close: () => db.close(),
   };

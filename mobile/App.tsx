@@ -10,7 +10,7 @@ import {
   Upgrades,
 } from "./src/app/Challenge";
 import { migrate, landing } from "./src/game/challenge";
-import { Social, Session } from "./src/app/Social";
+import { Social, Session, restoreSession } from "./src/app/Social";
 import { Catalog } from "./src/app/Catalog";
 import { Welcome } from "./src/app/Welcome";
 import { Pressable, FeedbackProvider } from "./src/app/feedback";
@@ -27,7 +27,7 @@ import {
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useFonts } from "expo-font";
-import { read, write } from "./src/data/storage";
+import { read, write, readSession, writeSession } from "./src/data/storage";
 import { Save, Match, fresh } from "./src/data/profile";
 import { Battle } from "./src/app/Battle";
 import { Train } from "./src/app/Train";
@@ -117,7 +117,31 @@ function Game() {
     },
     [s],
   );
-  const [session, connect] = useState<Session>();
+  const [session, setSessionState] = useState<Session>();
+  const sessionRef = useRef<Session | undefined>(undefined);
+  const authSeq = useRef(0);
+  const connect = useCallback((next?: Session, persist = true) => {
+    authSeq.current += 1;
+    sessionRef.current = next;
+    setSessionState(next);
+    if (persist) writeSession(next?.token ?? null);
+  }, []);
+  const restore = useCallback(
+    (token: string) => {
+      if (sessionRef.current?.token === token) return;
+      const seq = ++authSeq.current;
+      void restoreSession(token).then((result) => {
+        if (authSeq.current !== seq) return;
+        if (result.kind === "ok") connect(result.session, true);
+        else if (result.kind === "invalid") connect(undefined, true);
+      });
+    },
+    [connect],
+  );
+  React.useEffect(() => {
+    const token = readSession();
+    if (token) restore(token);
+  }, [restore]);
 
   useReports(s, save, session);
   const [pip, page] = useState<"Design" | "Level Up" | "Build">("Design");
@@ -180,6 +204,9 @@ function Game() {
           const latest = migrate(JSON.parse(e.newValue));
           ref.current = latest;
           set(latest);
+        } else if (e.key === "flexwars.session.v1") {
+          if (e.newValue) restore(e.newValue);
+          else connect(undefined, false);
         }
       };
       window.addEventListener("popstate", update);
@@ -204,7 +231,7 @@ function Game() {
       .catch(() => {})
       .finally(() => mark(true));
     return () => sub.remove();
-  }, [go]);
+  }, [connect, go, restore]);
   const clearLink = useCallback(() => {
     if (
       Platform.OS === "web" &&
