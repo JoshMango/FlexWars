@@ -2,12 +2,12 @@
 
 **Intelligence is the ultimate flex.** Train in short puzzle sets, personalize a raincoat-wearing pear called Pip, then take on Vesper in three rounds. The original concept linked correct answers to combat moves. The current game separates training, creation and battle. You can fight immediately.
 
-The playable local prototype lives in [mobile](mobile). See [engineering notes](SKILLS.md), [development instructions](AGENTS.md) and [verification](evidence/README.md). No registration, API keys, paid models or hosted services are needed to play.
+The playable local prototype lives in [mobile](mobile). See [technology stack](docs/STACK.md), [engineering notes](SKILLS.md), [development instructions](AGENTS.md) and [verification](evidence/README.md). No registration, API keys, paid models or hosted services are needed to play.
 
 
 ## Challenge my Pip
 
-A first direct visit opens a skippable 3D tutorial. Return visits resume the game. Replay the opening from the browser sidebar or the native Battle menu for practice. A challenge link bypasses the tutorial. All progression and results are local to this installation.
+A first direct visit opens a skippable 3D tutorial. Return visits resume the game. Replay the opening from the browser sidebar or the native Battle menu for practice. A challenge link bypasses the tutorial. Browser guests play locally. Signed-in web players sync their save to their account. Training streaks earn a once-daily bonus of 10 Points from day two and 20 Points from day seven.
 
 ### Two-player demo
 
@@ -18,26 +18,26 @@ A first direct visit opens a skippable 3D tutorial. Return visits resume the gam
 
 **My Pip** opens Design, Level Up and Build. Set a name, colors and signature, or equip one perk. **Shop** offers eight original Pip outfits and six interchangeable slots. Four sets are free. Try on paid pieces before buying. **Items** lists the cost and effect of each perk. **Bot** switches between the equal-stat exhibition and practice with your level and perk.
 
-**Social** on the loopback browser server offers local test registration and login. Use a unique test password. Search by exact username or UID, send a request, refresh and accept on the other side. In Account, share your current snapshot with friends and update it after training or changing outfits. Public challenges require separate opt-in. Use Refresh to see changes. Sessions expire after an hour or on reload. Signing in does not transfer progress. The friends leaderboard compares lifetime training Points, so spending does not reduce rank. Snapshots and results are unverified practice.
+**Social** supports registration on the HTTPS site and on the PC preview. Use a unique username of at least 3 characters and a password of at least 8 characters. No character mix is required. Accounts are specific to each server. Search by exact username or UID, send a request, refresh and accept on the other side. In Account, share your current snapshot with friends and update it after training or changing outfits. Public challenges require separate opt-in. Use Refresh to see changes. Sign-in survives reload and lasts up to seven days. New accounts start from this browser’s game. Returning accounts restore their saved game. Sign out to return to the separate guest save. The friends leaderboard compares lifetime training Points, so spending does not reduce rank. Snapshots and results are unverified practice.
 
-Links use opaque IDs and last 30 days unless revoked. Anyone with a working link can view that defense. Localhost links work on the host computer only. No public deployment, provider login, contact imports or verified online standings are enabled. Standalone HTML and the default native build can exchange equal-stat FW1 codes offline.
+Links use opaque IDs and last 30 days unless revoked. Anyone with a working link can view that defense. Localhost links work on the host computer only. Social provider login, contact imports and verified online standings are unavailable. Standalone HTML and the default native build can exchange equal-stat FW1 codes offline.
 
 ### Share previews
 
-Web players can save a portrait card for Instagram when 3D rendering is available. Create the link with your fighter visible. The local server returns the image with link preview metadata. Copy the URL separately. Previously opened anonymous challenges can reopen as labeled offline practice in a browser with the service worker active. A cached copy cannot check revocation until it reconnects.
+Web players can save a portrait card for Instagram when 3D rendering is available. Create the link with your fighter visible. The server returns the image with link preview metadata. Copy the URL separately. Previously opened anonymous challenges can reopen as labeled offline practice in a browser with the service worker active. A cached copy cannot check revocation until it reconnects.
 
 [Opening](evidence/pip-opening-android.png) · [Battle](evidence/pip-arena-android.png) · [Challenge](evidence/pip-invite.png) · [Upgrade](evidence/pip-upgrade.png) · [Rematch](evidence/pip-rematch.png) · [Shop](evidence/pip-shop.png) · [Friends](evidence/pip-friends.png) · [Leaderboard](evidence/pip-board.png) · [Card](evidence/pip-card.png)
 
 ## Play in a browser
 
-The browser and Android editions share the Expo game, 3D fighters, combat resolver, training sets, equipment, replay inbox, light and dark appearances, and sound effects. Battle fills the available play area. Health, energy and the opponent’s intent sit above the fighters. Tap a circular move below them to act. In a browser, use the top-left menu button to hide or restore the sidebar. Back returns to the last page. The top-right Sign in/register button becomes your Pip portrait during a local account session. Desktop and phone browsers keep section tabs centered above the content. Android and iOS retain their native navigation.
+The browser and Android editions share the Expo game, 3D fighters, combat resolver, training sets, equipment, replay inbox, light and dark appearances, and sound effects. Battle fills the available play area. Health, energy and the opponent’s intent sit above the fighters. Tap a circular move below them to act. In a browser, use the top-left menu button to slide the sidebar out or back in. Reduced motion makes this instant. Back returns to the last page. The top-right Sign in/register button becomes your Pip portrait while signed in. Desktop and phone browsers keep section tabs centered above the content. Android and iOS retain their native navigation.
 
 ### Browser controls
 
 - **Battle → Bot** uses your latest saved appearance, even if you customize between turns. The active duel keeps its starting level, perk, HP and move history. Replays show the recorded appearance.
 - **Shop → Catalog** filters collections by name or piece. Choose a slot to narrow the matches. **Shop → Items** searches perk names and effects. The search box stays above the scrolling results.
 - **Log → Defense Log** shows reported challenges against your shared Pip and imported FR1 results. Use Refresh to check again. **Attack Log** lists your own completed player challenges. Select a row to replay it from your side. Bot history remains in Fight record.
-- Attack history is saved in the current browser. Signed-in defenses are retrieved with your local account. For guest links, use the browser that created the link. Automatic reporting requires the same local server and a valid, accessible defense. It shares the challenger’s fighter, level, perk and moves with the defender. Offline code battles need a returned FR1 code. Older defenses that were never reported cannot be recovered.
+- Attack history is part of the player save. Signed-in defenses are retrieved with your account. For guest links, use the browser that created the link. Automatic reporting requires the same server and a valid, accessible defense. It shares the challenger’s fighter, level, perk and moves with the defender. Offline code battles need a returned FR1 code. Older defenses that were never reported cannot be recovered.
 
 [Browser arena](evidence/web-arena.png) · [Shop search](evidence/web-catalog.png) · [Items](evidence/web-items.png) · [Defense Log](evidence/web-defense.png) · [Attack Log](evidence/web-attack.png)
 
@@ -56,7 +56,13 @@ Open [FlexWars locally](http://127.0.0.1:4187/) on this computer. Open ☰ → S
 - **Phone on the same Wi-Fi** — In the project root double-click `Play on phone.cmd` on Windows, or run `npm run serve:web -- --lan` in `mobile`. Open the printed network URL on your phone. LAN mode uses port 4188 so the PC preview can stay open on 4187. Only use a trusted network. Anyone able to reach that port can play the exported game. Keep the server running for this mode and stop it with Ctrl+C. A plain HTTP network address is for testing. Use a secure origin for installable offline play.
 - **Restart on Windows** — Double-click `Play on PC.cmd` after building. The program prints the local address. Use the same browser, address and port to return to the same guest. Browser profiles, the portable file, LAN addresses and the installed Android app have independent saves.
 
-The exported site lives in `mobile/dist` and expects a dedicated web origin at its root. The PC server exposes the web output and the local Social test API. LAN mode includes a separate invitation store and disables accounts. No public site is deployed. Both outputs are generated locally and excluded from Git.
+The exported site lives in `mobile/dist` and expects a dedicated web origin at its root. The PC server exposes the web output and the local Social test API. LAN mode includes a separate invitation store and disables accounts. Both outputs are generated locally and excluded from Git.
+
+### Web hosting and Supabase
+
+[Play FlexWars](https://flexwars.vercel.app/). The web frontend calls the same-origin Vercel function. Supabase PostgreSQL holds private game tables. The game keeps its username and password sign-in. Guest progress remains browser-local. The first account save imports the current game when there is no server copy. On another browser sign in to restore progress, designs, purchases, streaks and replays. Check the Account page for sync status. An older save cannot overwrite a newer server revision. On a device conflict reload to retrieve the server copy. The unsent copy stays under `flexwars.recovery.<uid>` in that browser.
+
+Run `npm ci` at the root for hosting dependencies and separately inside `mobile` for Expo. The root Vercel project uses `vercel.json` and a private `FLEXWARS_DATABASE_URL` for the Supabase transaction pooler on port 6543. Supply the dedicated flexwars_api login, project reference and password through server secrets. Never prefix this variable with EXPO_PUBLIC. See [database operations](docs/DATABASE.md) for migration and verification. Local Expo and the offline PC preview continue to work without cloud credentials.
 
 ## Launch on Android
 
@@ -129,7 +135,7 @@ npm run test:web
 |---|---|
 | M0 | Local exhibition, training, fighter studio, saves, accessible controls and bundled offline validation. See verification for remaining gates. |
 | M1 | Local defense and return codes, replay inbox and cosmetics are playable. Expand the catalog, balance the game, tune low-end device performance and test on physical phones. |
-| M2 | Loopback account and friend prototype. Still planned are hosted sign-in, immutable server defense revisions, trusted match settlement, receipts, inbox and abuse controls. |
+| M2 | Browser account and friend prototype. Still planned are immutable server defense revisions, trusted match settlement, receipts, inbox and abuse controls. |
 | Later | Hosted invitations, accessibility and localization passes, additional content pipelines, release signing and store readiness. |
 
 These stages reflect the available brief. Online endpoints, public releases and cloud resources have not been provisioned. All current matches are local.

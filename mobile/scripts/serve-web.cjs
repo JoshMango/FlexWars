@@ -13,9 +13,12 @@ const types = {
   ".wav": "audio/wav",
   ".txt": "text/plain",
 };
-function createServer(accounts, file) {
+const clients = new Map();
+function createHandler(accounts, file, publicHost, html) {
+  const origin = publicHost && "https://" + publicHost;
+
   const invites = require("./invitations.cjs").invitations(file);
-  if (!fs.existsSync(path.join(dir, "sw.js")))
+  if (!html && !fs.existsSync(path.join(dir, "sw.js")))
     throw Error("Run npm run build:web first.");
   function inventory() {
     return new Map(
@@ -25,9 +28,42 @@ function createServer(accounts, file) {
         .map((f) => ["/" + f.split(path.sep).join("/"), path.join(dir, f)]),
     );
   }
-  let files = inventory();
-  const server = http.createServer((req, res) => {
-    if (accounts && req.url === "/social") return accounts.handle(req, res);
+  let files = html ? new Map() : inventory();
+  const handle = async (req, res) => {
+    if (req.url === "/healthz") return res.writeHead(200).end("ok");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("X-Frame-Options", "DENY");
+    let client;
+    if (origin) {
+      if (req.headers.host !== publicHost)
+        return res.writeHead(421).end("Unknown host");
+      if (req.method === "POST") {
+        if (req.headers.origin !== origin)
+          return res.writeHead(403).end("Invalid origin");
+        client =
+          req.headers["x-forwarded-for"]?.split(",").at(-1).trim() ||
+          req.socket?.remoteAddress ||
+          "unknown";
+        const now = Date.now();
+        for (const [id, meter] of clients)
+          if (meter.until <= now) clients.delete(id);
+        const meter = clients.get(client) || {
+          until: now + 60000,
+          count: 0,
+          shares: 0,
+        };
+        clients.set(client, meter);
+        if (
+          ++meter.count > 120 ||
+          (req.url === "/invites" && ++meter.shares > 10)
+        )
+          return res
+            .writeHead(429, { "Content-Type": "application/json" })
+            .end(JSON.stringify({ message: "Try again in a minute." }));
+      }
+    }
+    if (accounts && req.url === "/social")
+      return accounts.handle(req, res, origin, client);
     let name;
     try {
       name = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
@@ -41,20 +77,21 @@ function createServer(accounts, file) {
       name === "/invites" ||
       name.startsWith("/invites/")
     ) {
-      if (name.startsWith("/c/")) files = inventory();
+      if (!origin && name.startsWith("/c/")) files = inventory();
       return invites.handle(
         req,
         res,
         name,
-        () => fs.readFileSync(path.join(dir, "index.html"), "utf8"),
-        accounts?.identity(req),
+        () => html || fs.readFileSync(path.join(dir, "index.html"), "utf8"),
+        await accounts?.identity(req),
         accounts?.blocked,
         accounts?.visibleDefense,
         accounts?.displayName,
+        origin,
       );
     }
     // Rebuilds replace Metro's hashed filenames even while this server is open.
-    if (["/", "/play.html", "/index.html", "/sw.js"].includes(name))
+    if (!origin && ["/", "/play.html", "/index.html", "/sw.js"].includes(name))
       files = inventory();
     const file = files.get(name === "/" ? "/index.html" : name);
     if (!file || !["GET", "HEAD"].includes(req.method)) {
@@ -71,23 +108,23 @@ function createServer(accounts, file) {
       fs.createReadStream(file)
         .on("error", () => res.destroy())
         .pipe(res);
-  });
-  server.once("close", invites.close);
+  };
+  return { handle, close: invites.close };
+}
+function createServer(accounts, file, publicHost) {
+  const router = createHandler(accounts, file, publicHost);
+  const server = http.createServer(router.handle);
+  server.once("close", router.close);
   return server;
 }
 if (require.main === module) {
   const lan = process.argv.includes("--lan");
   const port = Number(process.env.PORT || (lan ? 4188 : 4187));
-  let accounts;
-  if (!lan) {
-    const folder = path.resolve(__dirname, "../../.cache");
-    fs.mkdirSync(folder, { recursive: true });
-    accounts = require("./social.cjs").directory(
-      path.join(folder, "friends.sqlite"),
-    );
-  }
   const store = path.resolve(__dirname, "../../.cache");
   fs.mkdirSync(store, { recursive: true });
+  const accounts = lan
+    ? undefined
+    : require("./social.cjs").directory(path.join(store, "friends.sqlite"));
   createServer(
     accounts,
     path.join(store, lan ? "lan-invites.sqlite" : "invites.sqlite"),
@@ -102,4 +139,4 @@ if (require.main === module) {
       }
   });
 }
-module.exports = { createServer };
+module.exports = { createServer, createHandler };

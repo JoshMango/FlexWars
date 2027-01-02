@@ -571,8 +571,9 @@ export function Invite({
           {!session &&
             !offline &&
             web &&
-            /^(localhost|127\.0\.0\.1)$/.test(location.hostname) &&
-            location.port !== "4188" && (
+            (location.protocol === "https:" ||
+              (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) &&
+                location.port !== "4188")) && (
               <Button
                 title="Sign in as guest"
                 color={panel}

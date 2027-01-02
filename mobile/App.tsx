@@ -1,3 +1,4 @@
+import { switchProfile, useCloudSave } from "./src/data/cloud";
 import { WebFrame } from "./src/app/WebFrame";
 import { History, useReports } from "./src/app/History";
 import {
@@ -27,7 +28,13 @@ import {
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useFonts } from "expo-font";
-import { read, write, readSession, writeSession } from "./src/data/storage";
+import {
+  read,
+  write,
+  readSession,
+  writeSession,
+  saveKey,
+} from "./src/data/storage";
 import { Save, Match, fresh } from "./src/data/profile";
 import { Battle } from "./src/app/Battle";
 import { Train } from "./src/app/Train";
@@ -122,6 +129,13 @@ function Game() {
   const authSeq = useRef(0);
   const connect = useCallback((next?: Session, persist = true) => {
     authSeq.current += 1;
+    if (web && (next?.id !== sessionRef.current?.id || !next)) {
+      const nextSave = switchProfile(next, ref.current);
+      if (nextSave) {
+        ref.current = nextSave;
+        set(nextSave);
+      }
+    }
     sessionRef.current = next;
     setSessionState(next);
     if (persist) writeSession(next?.token ?? null);
@@ -143,6 +157,7 @@ function Game() {
     if (token) restore(token);
   }, [restore]);
 
+  const syncStatus = useCloudSave(s, session);
   useReports(s, save, session);
   const [pip, page] = useState<"Design" | "Level Up" | "Build">("Design");
   const [ready, mark] = useState(Platform.OS === "web");
@@ -200,7 +215,7 @@ function Game() {
         go(id === undefined ? landing(ref.current) : "Invite");
       };
       const sync = (e: StorageEvent) => {
-        if (e.key === "flexwars.v1" && e.newValue) {
+        if (e.key === saveKey() && e.newValue) {
           const latest = migrate(JSON.parse(e.newValue));
           ref.current = latest;
           set(latest);
@@ -523,6 +538,7 @@ function Game() {
                     "Public",
                   ].includes(tab) ? (
                   <Social
+                    syncStatus={syncStatus}
                     page={tab}
                     navigate={go}
                     pending={pending !== undefined}

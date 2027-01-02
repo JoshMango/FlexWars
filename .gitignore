@@ -12,3 +12,8 @@ test-results/
 *.keystore
 *.local
 .cache/
+
+.vercel/
+.env*
+
+supabase/.temp/

@@ -10,7 +10,7 @@
     "web": "expo start --web",
     "build:web": "expo export --platform web --max-workers 3 && node scripts/pack-web.cjs",
     "serve:web": "node scripts/serve-web.cjs",
-    "test:web": "node scripts/ui.cjs && node scripts/pwa.cjs && node scripts/closet.cjs && node scripts/friends.cjs && node scripts/upgrade.cjs && node scripts/entrance.cjs && node scripts/challenge.cjs && node scripts/pip.cjs && node scripts/browser-shell.cjs",
+    "test:web": "node scripts/ui.cjs && node scripts/pwa.cjs && node scripts/closet.cjs && node scripts/friends.cjs && node scripts/upgrade.cjs && node scripts/entrance.cjs && node scripts/challenge.cjs && node scripts/pip.cjs && node scripts/browser-shell.cjs && node scripts/hosted.cjs",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
     "test": "jest --runInBand",

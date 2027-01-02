@@ -1,4 +1,12 @@
-const key = "flexwars.v1";
+let key = "flexwars.v1";
+export function saveKey() {
+  return key;
+}
+export function selectProfile(id?: string) {
+  const next = id ? "flexwars.v1." + id : "flexwars.v1";
+  if (next !== key) memory = null;
+  key = next;
+}
 const sessionKey = "flexwars.session.v1";
 // Some file viewers and browser privacy modes block storage altogether.
 // Keep the session playable and tell the player it won't survive closing.

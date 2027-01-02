@@ -1,5 +1,5 @@
 // Local, unranked challenges. This server never settles currency or verified wins.
-const { DatabaseSync } = require("node:sqlite");
+
 const { randomBytes, createHash } = require("node:crypto");
 const { isDeepStrictEqual } = require("node:util");
 // Older FW1 cards can serialize identical fighter fields in a different order.
@@ -77,16 +77,20 @@ function decode(snapshot) {
   return f;
 }
 function invitations(file = ":memory:") {
-  const db = new DatabaseSync(file);
-  db.exec(
-    "CREATE TABLE IF NOT EXISTS invites(id TEXT PRIMARY KEY,secret TEXT,recipe TEXT,expires INTEGER,revoked INTEGER DEFAULT 0)",
-  );
+  const local = typeof file === "string";
+  const db = local ? new (require("node:sqlite").DatabaseSync)(file) : file;
+  if (local)
+    db.exec(
+      "CREATE TABLE IF NOT EXISTS invites(id TEXT PRIMARY KEY,secret TEXT,recipe TEXT,expires INTEGER,revoked INTEGER DEFAULT 0)",
+    );
 
-  db.exec("CREATE TABLE IF NOT EXISTS cards(id TEXT PRIMARY KEY,image BLOB)");
+  if (local)
+    db.exec("CREATE TABLE IF NOT EXISTS cards(id TEXT PRIMARY KEY,image BLOB)");
   const card = db.prepare("SELECT image FROM cards WHERE id=?");
-  db.exec(
-    "CREATE TABLE IF NOT EXISTS duels(ticket TEXT PRIMARY KEY,invite TEXT,owner TEXT,actor TEXT,played INTEGER,pair TEXT);CREATE INDEX IF NOT EXISTS owner_duels ON duels(owner);CREATE INDEX IF NOT EXISTS invite_duels ON duels(invite)",
-  );
+  if (local)
+    db.exec(
+      "CREATE TABLE IF NOT EXISTS duels(ticket TEXT PRIMARY KEY,invite TEXT,owner TEXT,actor TEXT,played INTEGER,pair TEXT);CREATE INDEX IF NOT EXISTS owner_duels ON duels(owner);CREATE INDEX IF NOT EXISTS invite_duels ON duels(invite)",
+    );
   const find = db.prepare("SELECT * FROM invites WHERE id=?");
   async function handle(
     req,
@@ -97,6 +101,7 @@ function invitations(file = ":memory:") {
     blocked,
     visibleDefense,
     displayName,
+    origin,
   ) {
     const reply = (status, body, type = "application/json") => {
       res.writeHead(status, {
@@ -109,19 +114,20 @@ function invitations(file = ":memory:") {
     };
     const fail = (message, status = 400) => reply(status, { message });
     const host = req.headers.host;
-    if (!/^(localhost|127\.0\.0\.1|[0-9.]+)(:\d+)?$/.test(host))
+    if (!origin && !/^(localhost|127\.0\.0\.1|[0-9.]+)(:\d+)?$/.test(host))
       return fail("Invalid host");
+    const base = origin || "http://" + host;
     if (path.startsWith("/cards/")) {
       const id = path.slice(7, -4),
-        row = idPattern.test(id) && find.get(id);
+        row = idPattern.test(id) && (await find.get(id));
       const png =
-        row && !row.revoked && row.expires > Date.now() && card.get(id);
+        row && !row.revoked && row.expires > Date.now() && (await card.get(id));
       if (!png) return fail("Card unavailable", 404);
       return reply(200, png.image, "image/png");
     }
     if (path.startsWith("/c/")) {
       const id = path.slice(3),
-        row = idPattern.test(id) && find.get(id);
+        row = idPattern.test(id) && (await find.get(id));
       const snap =
         row && !row.revoked && row.expires > Date.now()
           ? JSON.parse(row.recipe)
@@ -135,9 +141,11 @@ function invitations(file = ":memory:") {
       const meta =
         '<meta property="og:title" content="' +
         title +
-        '"><meta property="og:description" content="Face a saved Pip in three turns. Train and try again."><meta property="og:image" content="http://' +
-        host +
-        (snap && card.get(id) ? "/cards/" + id + ".png" : "/pip-512.png") +
+        '"><meta property="og:description" content="Face a saved Pip in three turns. Train and try again."><meta property="og:image" content="' +
+        base +
+        (snap && (await card.get(id))
+          ? "/cards/" + id + ".png"
+          : "/pip-512.png") +
         '"><base href="/">';
       return reply(
         200,
@@ -148,28 +156,34 @@ function invitations(file = ":memory:") {
     if (req.method === "GET") {
       const id = path.slice("/invites/".length);
       if (!idPattern.test(id)) return fail("Invalid challenge link.");
-      const row = find.get(id);
+      const row = await find.get(id);
       if (!row) return fail("Challenge not found.", 404);
       if (row.revoked) return fail("This challenge was revoked.", 410);
       if (row.expires < Date.now()) return fail("This challenge expired.", 410);
       const snapshot = JSON.parse(row.recipe);
       if (account && snapshot.owner === account)
         return fail("This is your own challenge.", 409);
-      if (account && snapshot.owner && blocked?.(account, snapshot.owner))
+      if (
+        account &&
+        snapshot.owner &&
+        (await blocked?.(account, snapshot.owner))
+      )
         return fail("Challenge unavailable.", 403);
-      return reply(200, { snapshot, expires: row.expires });
+      return reply(200, { snapshot, expires: Number(row.expires) });
     }
     if (
       req.method !== "POST" ||
       req.headers["content-type"] !== "application/json" ||
-      (req.headers.origin && req.headers.origin !== "http://" + host)
+      (req.headers.origin && req.headers.origin !== base)
     )
       return fail("Unavailable", 403);
     try {
+      req.setEncoding("utf8");
       let raw = "";
       for await (const data of req) {
         raw += data;
-        if (raw.length > 1400000) return fail("Too long");
+        if (raw.length > (path === "/invites" ? 1400000 : 40000))
+          return fail("Too long");
       }
 
       const body = JSON.parse(raw);
@@ -179,18 +193,20 @@ function invitations(file = ":memory:") {
           return fail("Invalid replay.");
         let owner, target;
         if (invite) {
-          const row = idPattern.test(invite) && find.get(invite);
+          const row = idPattern.test(invite) && (await find.get(invite));
           if (!row || row.revoked || row.expires <= Date.now())
             return fail("Challenge unavailable.", 410);
           target = JSON.parse(row.recipe);
           owner = target.owner;
         } else if (typeof profile === "string" && account) {
           owner = profile;
-          target = visibleDefense?.(account, profile);
+          target = await visibleDefense?.(account, profile);
         }
         if (
           !target ||
-          (account && owner && (account === owner || blocked?.(account, owner)))
+          (account &&
+            owner &&
+            (account === owner || (await blocked?.(account, owner))))
         )
           return fail("Defense unavailable.", 403);
         if (
@@ -206,14 +222,18 @@ function invitations(file = ":memory:") {
           build: { level: x.build.level, perk: x.build.perk },
           lifetime: 0,
         });
-        db.prepare("INSERT OR IGNORE INTO duels VALUES(?,?,?,?,?,?)").run(
-          ticket,
-          invite ?? null,
-          owner ?? null,
-          account ?? null,
-          Date.now(),
-          JSON.stringify([clean(target), clean(attacker)]),
-        );
+        await db
+          .prepare(
+            "INSERT INTO duels VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING",
+          )
+          .run(
+            ticket,
+            invite ?? null,
+            owner ?? null,
+            account ?? null,
+            Date.now(),
+            JSON.stringify([clean(target), clean(attacker)]),
+          );
         return reply(200, { ok: true });
       }
       if (path === "/invites/history") {
@@ -221,7 +241,7 @@ function invitations(file = ":memory:") {
         if (!Array.isArray(links) || links.length > 200)
           return fail("Invalid links.");
         const rows = account
-          ? db.prepare("SELECT * FROM duels WHERE owner=?").all(account)
+          ? await db.prepare("SELECT * FROM duels WHERE owner=?").all(account)
           : [];
         const owned = db.prepare(
           "SELECT * FROM duels WHERE invite=? AND owner IS NULL",
@@ -230,30 +250,32 @@ function invitations(file = ":memory:") {
           if (
             idPattern.test(id) &&
             typeof secret === "string" &&
-            find.get(id)?.secret === hash(secret)
+            (await find.get(id))?.secret === hash(secret)
           )
-            rows.push(...owned.all(id));
+            rows.push(...(await owned.all(id)));
         }
-        return reply(200, {
-          records: rows
-            .filter((r) => !(account && r.actor && blocked?.(account, r.actor)))
-            .map((r) => ({
-              key: r.ticket,
-              name:
-                r.actor && account === r.owner
-                  ? displayName?.(r.actor)
-                  : undefined,
-              time: r.played,
-              pair: JSON.parse(r.pair),
-            })),
-        });
+        const records = [];
+        for (const r of rows) {
+          if (account && r.actor && (await blocked?.(account, r.actor)))
+            continue;
+          records.push({
+            key: r.ticket,
+            name:
+              r.actor && account === r.owner
+                ? await displayName?.(r.actor)
+                : undefined,
+            time: Number(r.played),
+            pair: JSON.parse(r.pair),
+          });
+        }
+        return reply(200, { records });
       }
       const { snapshot, id, secret, preview } = body;
       if (path === "/invites/revoke") {
-        const r = db
+        const r = await db
           .prepare("UPDATE invites SET revoked=1 WHERE id=? AND secret=?")
           .run(id, hash(secret));
-        if (r.changes) db.prepare("DELETE FROM cards WHERE id=?").run(id);
+        if (r.changes) await db.prepare("DELETE FROM cards WHERE id=?").run(id);
         return r.changes
           ? reply(200, { ok: true })
           : fail("Cannot revoke this challenge.", 403);
@@ -271,7 +293,7 @@ function invitations(file = ":memory:") {
         lifetime: snapshot.lifetime,
         owner: account,
       });
-      const prior = idPattern.test(id) && find.get(id);
+      const prior = idPattern.test(id) && (await find.get(id));
       if (
         prior &&
         !prior.revoked &&
@@ -282,15 +304,23 @@ function invitations(file = ":memory:") {
         return reply(200, {
           id,
           secret,
-          expires: prior.expires,
-          card: !!card.get(id),
+          expires: Number(prior.expires),
+          card: !!(await card.get(id)),
         });
       const key = randomBytes(16).toString("hex"),
         keySecret = randomBytes(32).toString("hex");
-      db.prepare(
-        "INSERT INTO invites(id,secret,recipe,expires) VALUES(?,?,?,?)",
-      ).run(key, hash(keySecret), recipe, Date.now() + 30 * 86400000);
+      await db
+        .prepare(
+          "INSERT INTO invites(id,secret,recipe,expires) VALUES(?,?,?,?)",
+        )
+        .run(key, hash(keySecret), recipe, Date.now() + 30 * 86400000);
 
+      if (origin)
+        await db
+          .prepare(
+            "DELETE FROM cards WHERE id IN (SELECT id FROM invites WHERE expires <= ?)",
+          )
+          .run(Date.now());
       const png = typeof preview === "string" && Buffer.from(preview, "base64");
       if (
         png &&
@@ -299,14 +329,23 @@ function invitations(file = ":memory:") {
         png.readUInt32BE(16) === 720 &&
         png.readUInt32BE(20) === 900
       )
-        db.prepare("INSERT INTO cards VALUES(?,?)").run(key, png);
+        await db.prepare("INSERT INTO cards VALUES(?,?)").run(key, png);
       return reply(201, {
         id: key,
         secret: keySecret,
-        card: !!card.get(key),
-        expires: find.get(key).expires,
+        card: !!(await card.get(key)),
+        expires: Number((await find.get(key)).expires),
       });
-    } catch {
+    } catch (error) {
+      if (
+        !local &&
+        !(
+          error instanceof SyntaxError ||
+          error instanceof URIError ||
+          error instanceof TypeError
+        )
+      )
+        throw error;
       return fail("Invalid challenge.");
     }
   }
