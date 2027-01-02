@@ -2,6 +2,10 @@
 
 Run commands from `mobile/`. The complete setup and duel fixtures are in the [README](../README.md). The original GitHub checkout was commit `0a83b01`. Project files outside the clone were preserved.
 
+## Supabase web release
+
+The local build passed type checking, lint, 24 Jest tests, the production export and all ten web scripts. The PostgreSQL handler test used a rolled-back transaction. Production Chrome verification covered minimum sign-up lengths, session restoration after reload, a saved fighter name on a second browser, a guest challenge and revocation. The temporary QA account was removed. The two imported challenges retained their active and revoked states. The active preview image matched the source bytes. Native device builds were outside this pass.
+
 ## Browser navigation and player logs
 
 These captures use isolated Chrome profiles, fictional players and a local server. From `mobile/`, run `npm run build:web` then `npm run test:web`. Run `node scripts/browser-shell.cjs` to repeat the navigation and guest challenge checks alone. New captures go to `mobile/test-results`.

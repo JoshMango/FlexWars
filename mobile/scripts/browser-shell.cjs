@@ -73,9 +73,32 @@ async function test() {
       ),
       1,
     );
+    const rail = p.locator("nav");
+    await p.emulateMedia({ reducedMotion: "no-preference" });
+    await rail.evaluate((el) => {
+      el.addEventListener("transitionend", (e) => {
+        if (e.target === el && e.propertyName === "margin-left")
+          el.dataset.slides = String(Number(el.dataset.slides || 0) + 1);
+      });
+    });
     await tap("Main menu");
-    assert.equal(await get("Shop").count(), 0);
+    await p.waitForSelector('nav[data-slides="1"]', { state: "attached" });
+    assert.equal(
+      await rail.evaluate((el) => el.getBoundingClientRect().right),
+      0,
+    );
+    assert.equal(await p.getByRole("tab", { name: "Shop" }).count(), 0);
     await tap("Main menu");
+    await p.waitForSelector('nav[data-slides="2"]', { state: "attached" });
+    assert.equal((await rail.boundingBox()).x, 0);
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await tap("Main menu");
+    assert.equal(
+      await rail.evaluate((el) => getComputedStyle(el).transitionDuration),
+      "0s",
+    );
+    await tap("Main menu");
+    await p.emulateMedia({ reducedMotion: "no-preference" });
     await tap("Share challenge");
     await tap("Create challenge link");
     const link = await get("Challenge link").inputValue();
@@ -120,13 +143,19 @@ async function test() {
     await tap("Close replay");
     await get("Replay defense against Pip").waitFor();
     await tap("Sign in/register");
-    await get("Username").fill("Mira");
-    await get("Password").fill("browser test pass!");
+    await get("Username").fill("Mi");
+    await get("Password").fill("1234567");
     await tap("Create account");
-    await get("Profile · Mira").waitFor();
+    await p.getByText("Use at least 3 characters for your username.").waitFor();
+    await get("Username").fill("7-M");
+    await tap("Create account");
+    await p.getByText("Use at least 8 characters for your password.").waitFor();
+    await get("Password").fill("12345678");
+    await tap("Create account");
+    await get("Profile · 7-M").waitFor();
     await tap("Battle");
     await snap("profile");
-    await tap("Profile · Mira");
+    await tap("Profile · 7-M");
     await tap("Sign out");
     await get("Sign in/register").waitFor();
     await p.setViewportSize({ width: 320, height: 568 });

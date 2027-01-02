@@ -12,7 +12,7 @@ import React, { useState } from "react";
 import { View, TextInput, Platform } from "react-native";
 import type { Screen } from "./Battle";
 import { invitation, parseInvite } from "../characters/catalog";
-import { fight } from "../data/profile";
+import { fight, type Save } from "../data/profile";
 import { Label, T, Button, useTheme } from "./ui";
 import { ShareCode } from "./ShareCode";
 
@@ -23,6 +23,7 @@ type Contact = Person & {
 };
 export type Session = Person & {
   token: string;
+  cloud?: { revision: number; data: Save } | null;
   people: Contact[];
   found?: Person;
   shared: boolean;
@@ -34,17 +35,16 @@ export type Session = Person & {
 };
 const endpoint =
   Platform.OS === "web" &&
-  location.protocol === "http:" &&
-  ["127.0.0.1", "localhost"].includes(location.hostname) &&
-  location.port !== "4188"
+  (location.protocol === "https:" ||
+    (location.protocol === "http:" &&
+      ["127.0.0.1", "localhost"].includes(location.hostname) &&
+      location.port !== "4188"))
     ? "/social"
     : process.env.EXPO_PUBLIC_SOCIAL_URL?.startsWith("https://")
       ? process.env.EXPO_PUBLIC_SOCIAL_URL
       : null;
 export type RestoreResult =
-  | { kind: "ok"; session: Session }
-  | { kind: "invalid" }
-  | { kind: "offline" };
+  { kind: "ok"; session: Session } | { kind: "invalid" } | { kind: "offline" };
 export async function restoreSession(token: string): Promise<RestoreResult> {
   if (!endpoint || !token) return { kind: "offline" };
   try {
@@ -75,6 +75,7 @@ export function Social({
   page,
   navigate,
   pending,
+  syncStatus,
 }: Screen & {
   session?: Session;
   set: (data?: Session) => void;
@@ -84,6 +85,7 @@ export function Social({
     k: "Account" | "Social" | "Friends" | "Public" | "Battle" | "Invite",
   ) => void;
   pending: boolean;
+  syncStatus?: string;
 }) {
   const { u, muted, accent, panel } = useTheme();
   const [name, rename] = useState(""),
@@ -315,7 +317,7 @@ export function Social({
               ? "Public challenges"
               : "Battle friends"
             : account
-              ? (session?.name ?? "Sign in as guest")
+              ? (session?.name ?? (signIn ? "Sign in" : "Create account"))
               : "Friends"}
       </T>
       {arena && (
@@ -361,10 +363,14 @@ export function Social({
           {account ? (
             <>
               <T>UID {session.id}</T>
+              {!!syncStatus && (
+                <T color={muted} accessibilityLiveRegion="polite">
+                  {syncStatus}
+                </T>
+              )}
               <T>
                 Share this Pip’s outfit, level, lifetime Points, perk and moves
-                with accepted friends. Progress stays on this device. Refresh
-                your snapshot after changes.
+                with accepted friends. Refresh your snapshot after changes.
               </T>
               {button(
                 session.shared
@@ -532,13 +538,13 @@ export function Social({
         <>
           <T color={muted}>
             Find players by name or UID and challenge a friend’s saved fighter.
-            This test account stays on this server. Your progress stays on this
+            Signed-in progress syncs between browsers. Guests play on this
             device.
           </T>
           <TextInput
             accessibilityLabel="Username"
             style={u.field}
-            placeholder="Username"
+            placeholder="Username · 3+ characters"
             autoCapitalize="none"
             value={name}
             onChangeText={rename}
@@ -548,7 +554,7 @@ export function Social({
             accessibilityLabel="Password"
             style={u.field}
             secureTextEntry
-            placeholder="Test password · 12+ characters"
+            placeholder="Password · 8+ characters"
             autoCapitalize="none"
             value={password}
             onChangeText={secret}

@@ -7,3 +7,7 @@ export const writeSession = (token: string | null) =>
   token
     ? store.setItemSync(sessionKey, token)
     : store.removeItemSync(sessionKey);
+
+// Only the web client uses account-scoped saves.
+export function selectProfile(_id?: string) {}
+export const saveKey = () => "flexwars.v1";

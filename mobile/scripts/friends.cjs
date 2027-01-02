@@ -23,7 +23,7 @@ async function run() {
       const click = (k) => field(k).click();
       const login = async () => {
         await field("Username").fill(name);
-        await field("Password").fill("only for tests 405!");
+        await field("Password").fill("aaaaaaaa");
       };
       await p.goto(url);
       await click("Skip tutorial");
@@ -54,6 +54,30 @@ async function run() {
     await a.click("Profile · Sora");
     await a.p.getByLabel("Sign out").waitFor();
 
+    await a.click("My Pip");
+    await a.p.getByLabel("Fighter name").fill("Boba");
+    await a.click("Profile · Sora");
+    await a.p.getByText("Progress saved to your account").waitFor();
+    const device = await browser.newPage({
+      serviceWorkers: "block",
+      viewport: { width: 1200, height: 800 },
+    });
+    await device.goto(url);
+    const field = (k) => device.getByLabel(k, { exact: true });
+    await field("Skip tutorial").click();
+    await field("Sign in/register").click();
+    await field("Already registered? Sign in").click();
+    await field("Username").fill("Sora");
+    await field("Password").fill("aaaaaaaa");
+    await field("Sign in").click();
+    await field("Profile · Sora").waitFor();
+    await field("My Pip").click();
+    assert.equal(await field("Fighter name").inputValue(), "Boba");
+    await device.close();
+    await a.click("My Pip");
+    await a.p.getByLabel("Fighter name").fill("Pip");
+    await a.click("Profile · Sora");
+    await a.p.getByText("Progress saved to your account").waitFor();
     await a.click("Sign out");
     await a.p.getByLabel("Sign in/register", { exact: true }).waitFor();
     assert.equal(
@@ -122,7 +146,9 @@ async function run() {
     await a.click("Skip");
     assert.equal(
       await a.p.evaluate(
-        () => JSON.parse(localStorage.getItem("flexwars.v1")).battle.mode,
+        (id) =>
+          JSON.parse(localStorage.getItem("flexwars.v1." + id)).battle.mode,
+        a.id,
       ),
       "challenge",
     );

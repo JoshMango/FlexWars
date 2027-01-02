@@ -99,7 +99,10 @@ async function main() {
     await page.setViewportSize({ width: 390, height: 844 });
     await click("Main menu");
     await snap("menu-web");
-    assert.equal(await page.getByLabel("Train", { exact: true }).count(), 0);
+    assert.equal(
+      await page.getByRole("tab", { name: "Train", exact: true }).count(),
+      0,
+    );
     await click("Main menu");
     await click("Settings");
     await click("Dark mode");

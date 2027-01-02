@@ -14,11 +14,13 @@ Build the Android game in `mobile/` with Expo, React Native and strict TypeScrip
 10. Keep Android and web on one game implementation. Run `npm run build:web` then `npm run test:web` for browser changes. Verify the phone layout, wide layout, offline reopen and portable file. Check upgrades with older tabs still open and ensure tutorial replay preserves progress. Keep LAN access opt-in and public deployment separate.
 
 11. Preserve original Pip designs and collection IDs. Only historical replays and old codes may use retired forms. Show the ordinary tutorial once, with voluntary replay. Resolve challenges first and persist each checkpoint. Keep Points exclusive to settled training. Preserve duel.v1 and freeze pip.v2 builds at kickoff.
-12. Keep test accounts on loopback. No credential entry on plain HTTP LAN previews. Verify that only accepted friends can access friends-only snapshots. Test opt-in public visibility, invitation access, blocking and withdrawal separately. External sign-in, contact imports and publication require separate integration and authorization.
+12. Keep local test accounts on loopback. Hosted accounts require the configured HTTPS domain and durable private storage. No credential entry on plain HTTP LAN previews. Verify that only accepted friends can access friends-only snapshots. Test opt-in public visibility, invitation access, blocking and withdrawal separately. External sign-in, contact imports and publication require separate integration and authorization.
 
 13. Run the multi-tab challenge test and the Pip purchases test against a fresh web export. Test link previews without sending messages. Do not mix cached practice with verified results.
 
-14. Keep WebFrame and browser history behavior scoped to the browser. Check open and collapsed navigation, fixed subtabs, search and outfit changes after a turn. Exercise defense access with unrelated accounts and guest links. Keep server-delivered logs separate from verified progression.
+14. Keep WebFrame and browser history behavior scoped to the browser. Check both sidebar transitions, reduced motion, fixed subtabs, search and outfit changes after a turn. Exercise defense access with unrelated accounts and guest links. Keep server-delivered logs separate from verified progression.
 15. Read `handoff.md` at the start of each session for shared cross-contributor context, active branch status, and Linear roadmap alignment. Label every handoff entry or update with its author (`mango` for repo owner, `bern` for contributor) and branch, and keep feature changes on their own branch until verified and merged.
+
+16. Use [database operations](docs/DATABASE.md) for the web database. Keep the Supabase connection string server-only. Test the real PostgreSQL handler inside a rolled-back transaction, plus sign-in across isolated browser contexts. Preserve separate guest saves.
 
 The root workspace briefs remain available outside this clone. Keep these repository instructions, the README and SKILLS in sync with the application.

@@ -1,0 +1,54 @@
+{
+  "framework": null,
+  "installCommand": "npm ci --no-audit --no-fund && npm ci --prefix mobile --include=dev --no-audit --no-fund",
+  "buildCommand": "npm run build",
+  "outputDirectory": "mobile/dist",
+  "functions": {
+    "api/game.js": {
+      "includeFiles": "{mobile/dist/index.html,hosting/prod-ca-2021.crt}",
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/social",
+      "destination": "/api/game?route=social"
+    },
+    {
+      "source": "/invites",
+      "destination": "/api/game?route=invites"
+    },
+    {
+      "source": "/invites/:id",
+      "destination": "/api/game?route=invites/:id"
+    },
+    {
+      "source": "/cards/:id",
+      "destination": "/api/game?route=cards/:id"
+    },
+    {
+      "source": "/c/:id",
+      "destination": "/api/game?route=c/:id"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Referrer-Policy",
+          "value": "same-origin"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    }
+  ],
+  "regions": ["sin1"]
+}

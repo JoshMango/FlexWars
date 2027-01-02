@@ -341,12 +341,26 @@ export function WebFrame({
         )}
       </View>
       <View style={{ flexDirection: "row", flex: 1, minHeight: 0 }}>
-        {open && (
+        <nav
+          aria-label="Main navigation"
+          aria-hidden={!open}
+          inert={!open}
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            flex: "0 0 " + size + "px",
+            marginLeft: open ? 0 : -size,
+            transition:
+              s.settings.reduced ||
+              window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                ? "none"
+                : "margin-left 250ms cubic-bezier(0.22, 0.75, 0.24, 1)",
+          }}
+        >
           <ScrollView
             style={{
               width: size,
-              flexGrow: 0,
-              flexShrink: 0,
+              flex: 1,
               backgroundColor: nav,
               borderRightWidth: 1,
               borderColor: line,
@@ -390,7 +404,7 @@ export function WebFrame({
               </T>
             )}
           </ScrollView>
-        )}
+        </nav>
         <View style={{ flex: 1, minWidth: 0, overflow: "hidden" }}>
           {children}
         </View>
