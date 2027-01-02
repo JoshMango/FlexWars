@@ -3,7 +3,7 @@
 Single shared coordination board for all agents and contributors working on **`JoshMango/FlexWars`**.
 
 - **Canonical location:** `handoff.md` (repo root, published on `main` and synced to feature branches)
-- **Last updated:** `2027-01-02 21:41 +08:00` (`mango`, `mango-supabase`)
+- **Last updated:** `2027-01-03 01:15 +08:00` (`bern`, `bern-fle-2`)
 
 ---
 
@@ -30,11 +30,11 @@ Every task, defect, milestone note, or status update in this file **must** label
   - `npm run typecheck` · `npm run lint` · `npm test` · `npm run build:web` · `npm run test:web`
   - On Windows PowerShell 5.1, use `npm.cmd`, `;` instead of `&&`, and check `$LASTEXITCODE`.
 - **Linear Roadmap (`bern`, Team `FlexWars` / `FLE`, Project `FlexWars — Vision Roadmap` / `P-FLE-1`):**
-  - **Sprint 1 (`Todo` / `Done`):** `FLE-2` (3 web demo bugs: SVG `scale(Infinity)`, missing secondary 3D Pip previews, Catalog row-3 grid gap), `FLE-3` (Daily & Session Training Streaks — **`DONE` on branch `bern`, PR #1**), `FLE-4` (Expand offline trivia/math/puzzle packs & align IQ Points copy), `FLE-5` (Unread defense log notifications & native log parity), `FLE-20` (Persist login sessions across page refresh & app restart — **`DONE` on branch `bern-fle-20`, PR #2**).
+  - **Sprint 1 (`Todo` / `Done`):** `FLE-2` (3 web demo bugs: SVG `scale(Infinity)`, missing secondary 3D Pip previews, Catalog row-3 grid gap — **`DONE` on branch `bern-fle-2`, PR #4**), `FLE-3` (Daily & Session Training Streaks — **`DONE`, merged PR #1**), `FLE-4` (Expand offline trivia/math/puzzle packs & align IQ Points copy), `FLE-5` (Unread defense log notifications & native log parity), `FLE-20` (Persist login sessions across page refresh & app restart — **`DONE`, merged PR #2**).
   - **Sprint 2 (`Backlog`):** `FLE-6` & `FLE-7` (Genshin-style General Level + 3 individual skill tracks `pip.v3` + `Level Up` UI), `FLE-8` (Expand `Shop → Items` perks), `FLE-9` (High-tier prestige Pip outfits using original anime/pop-culture homages — no unlicensed trademarked IP).
   - **Sprint 3 (`Backlog`):** `FLE-10`, `FLE-11`, `FLE-12` (Gizmo-style school notes → local flashcard/quiz decks with anti-farm Point rules & portable deck codes).
   - **Sprint 4 (`Backlog`):** `FLE-13`, `FLE-14`, `FLE-15` (Separate `Trivia Clash` live speed-to-answer 1v1 mode, kept strictly isolated from `duel.v1`).
-  - **Sprint 5 (`Backlog`):** `FLE-16`, `FLE-17`, `FLE-18`, `FLE-19` (Hosted API/DB, production HTTPS challenge links + OG Pip cards + App/Universal Links, Facebook Login + mutual-player friend sync respecting Meta API limits, physical Android/iOS QA).
+  - **Sprint 5 (`In Progress` / `Backlog`):** `FLE-16` (`In Progress` — hosted Supabase Postgres web migration shipped by `mango` in `3a61936`; server-authoritative anti-cheat & native sync remaining), `FLE-17` (production HTTPS challenge links + OG Pip cards + App/Universal Links), `FLE-18` (Facebook Login + mutual-player friend sync respecting Meta API limits), `FLE-19` (physical Android/iOS QA), `FLE-21` (Historical battle replay system — deterministic archive, unified history & 3D playback controls).
 
 ---
 
@@ -54,10 +54,10 @@ Every task, defect, milestone note, or status update in this file **must** label
 ### `[mango]` Active Focus (`main`)
 - [mango · mango-supabase] PRs #1, #2 and #3 merged into main. The hosted web backend uses Supabase PostgreSQL. Sessions now store digests. Browser guests remain local and signed-in saves are scoped by UID.
 
-### `[bern]` Active Focus (`bern` / `bern-fle-20`)
-- **Completed & Opened as PR #1 (`bern` → `main`):** `FLE-3` (Daily & Session Training Streaks + `DEF-001` fix) — `DONE` (Linear `Done`, `https://github.com/JoshMango/FlexWars/pull/1`).
-- **Completed & Opened as PR #2 (`bern-fle-20` → `main`):** `FLE-20` (Persist login sessions across page refresh & app restart) — `DONE` (Linear `Done`, isolated branch off `main` with zero overlap with PR #1, `https://github.com/JoshMango/FlexWars/pull/2`).
-- **Next queued Sprint 1 candidates (`bern`):** `FLE-2` (fix 3 web demo bugs), `FLE-4` (expand offline trivia packs & IQ Points copy), or `FLE-5` (unread defense log notifications & native log parity).
+### `[bern]` Active Focus (`bern-fle-2`)
+- **Merged into `main` (`bern`):** PR #1 (`FLE-3`), PR #2 (`FLE-20`), PR #3 (`docs/supabase-erd-options.md`).
+- **Completed & Opened as PR #4 (`bern-fle-2` → `main`):** `FLE-2` (Fix 3 web demo bugs: SVG `scale(Infinity)`, missing secondary 3D Pip previews, Catalog row-3 grid gap) — `DONE` (commit `5afcf89`, Linear `Done`, `https://github.com/JoshMango/FlexWars/pull/4`).
+- **Next queued Sprint 1 candidates (`bern`):** `FLE-4` (expand offline trivia/math/puzzle packs & align IQ Points copy) or `FLE-5` (unread defense log notifications & native log parity).
 
 ---
 
@@ -69,3 +69,4 @@ Every task, defect, milestone note, or status update in this file **must** label
 | `DEF-001` | `bern` | `bern` | Defect | `P1` | `WebFrame` header daily-streak pill overlapped `FLEXWARS` wordmark at `380–390px` (with Back) and `Public` tab at `890px` (3-tab screens) | Main / Orchestrator (`bern`) | `DONE` | `2027-01-02 20:28 +08:00` | `mobile/src/app/WebFrame.tsx:245-268` · Viewports `375`, `380`, `390` (Back), `415` (no Back), `445` (Back), `890` (Battle 3-tab), `980` (Battle 3-tab), `1280` (Light & Dark, `12d` & `100d`) | Verified fixed in QA Pass 2 (`32/32` checks, `0` failures) and shipped with `FLE-3` commit on `origin/bern`. |
 | `FLE-20` | `bern` | `bern-fle-20` | Feature | High | Persist login sessions across page refresh & app restart (separate `flexwars.session.v1` token storage, SQLite `sessions` table in `social.cjs`, auto-restore + cross-tab sync, updated `friends.cjs` test) | Main / Orchestrator (`bern`) | `DONE` | `2027-01-02 20:44 +08:00` | `mobile/src/data/storage.ts`, `mobile/src/data/storage.web.ts`, `mobile/scripts/social.cjs`, `mobile/src/app/Social.tsx`, `mobile/App.tsx`, `mobile/scripts/friends.cjs` | Committed (`a73d8e1`) and pushed to `origin/bern-fle-20` (isolated off `main`), opened PR #2 (`https://github.com/JoshMango/FlexWars/pull/2`), and marked `Done` in Linear. QA Pass (`2027-01-02 20:40 +08:00`) passed all gates (`typecheck`, `lint`, `24/24` Jest, `build:web`, `9/9` Playwright `test:web`, `0` new `unslop-anything`, plus live Playwright verification of SQLite server-restart persistence, cross-tab sign-in/out sync, `503`/offline token preservation, `401` token deletion, LAN `:4188` isolation, and zero stored passwords). |
 | WEB-DB | `mango` | `mango-supabase` | Feature | High | Integrate PRs #1 and #2 and migrate web storage to Supabase | mango | DONE | `2027-01-02 21:41 +08:00` | `hosting/`, `api/game.js`, `mobile/src/data/cloud.ts` | Verified source data, app role permissions, live link and image, PostgreSQL rollback test and live cross-browser save restoration, 24 unit tests and all ten web scripts. Guest and native saves stay local. |
+| `FLE-2` | `bern` | `bern-fle-2` | Bug | High | Fix 3 web demo bugs: SVG `scale(Infinity)` transforms, missing 3D Pip in secondary preview canvases (`Shop → Items`, `My Pip → Design`, `My Pip → Level Up`), and `Shop → Catalog` row-3 grid gap | Main / Orchestrator (`bern`) | `DONE` | `2027-01-03 01:15 +08:00` | `mobile/src/arena/Arena.tsx`, `mobile/src/arena/Cloudscape.tsx`, `mobile/src/arena/Daybreak.tsx`, `mobile/src/arena/Fiber.web.ts`, `mobile/src/app/Catalog.tsx`, `mobile/App.tsx` | Committed (`5afcf89`) and pushed to `origin/bern-fle-2`, opened PR #4 (`https://github.com/JoshMango/FlexWars/pull/4`), and marked `Done` in Linear. QA Pass (`2027-01-03 01:12 +08:00`) passed all gates (`typecheck`, `lint`, `24/24` Jest, `build:web`, `10/10` Playwright `test:web`, `0` new `unslop-anything`, native `Fiber.ts` untouched, plus independent Light/Dark Playwright probe across `1280×800`, `1050×800`, `375×812` verifying 0 SVG errors, visible secondary 3D previews, `<Lite>` fallback on `webglcontextlost`, and left-aligned row-3 Catalog grid). |
