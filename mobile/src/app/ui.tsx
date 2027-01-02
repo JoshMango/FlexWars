@@ -1,6 +1,14 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { Pressable } from "./feedback";
 import React from "react";
-import { Text, View, TextProps, ViewStyle, StyleSheet } from "react-native";
+import {
+  Platform,
+  Text,
+  View,
+  TextProps,
+  ViewStyle,
+  StyleSheet,
+} from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 const night = {
@@ -45,7 +53,39 @@ const day: typeof night = {
   locked: "#e6e6f2",
   training: "#daf5ee",
 };
+export const mint = "#00c493",
+  onMint = "#00372c";
+const webDay = {
+  ...day,
+  bg: "#effaf6",
+  outer: "#d8f3ea",
+  line: "#cce9df",
+  accent: "#00765d",
+  ink: "#143e37",
+  muted: "#466961",
+  training: "#d7f7eb",
+  aqua: "#007776",
+  locked: "#e4f4ef",
+};
+const webNight = {
+  ...night,
+  bg: "#15171c",
+  outer: "#101216",
+  nav: "#1c1f25",
+  panel: "#22262d",
+  line: "#373d46",
+  accent: "#59dfbb",
+  ink: "#f6f9fc",
+  muted: "#b4bfca",
+  training: "#293435",
+  aqua: "#79dfec",
+  locked: "#191b21",
+  guard: "#203344",
+  attack: "#223c38",
+};
 const paths = {
+  book: "M3 5Q7 3 12 6Q17 3 21 5V20Q17 18 12 21Q7 18 3 20ZM12 6V21",
+  cards: "M4 8L7 3L18 5M5 10H21V21H5ZM9 15H17",
   search: "M17 17L22 22M19 11A8 8 0 1 1 3 11A8 8 0 1 1 19 11",
   Shop: "M4 8H20L21 21H3ZM8 9V6A4 4 0 0 1 16 6V9",
   Leaderboard: "M2 21V11H8V21ZM9 21V4H15V21ZM16 21V14H22V21Z",
@@ -160,9 +200,10 @@ export function Button({
   style?: ViewStyle;
   disabled?: boolean;
 }) {
-  const { u, accent, panel, bg, ink } = useTheme();
+  const { u, accent, panel, bg, ink, light } = useTheme();
   color ??= accent;
-  const fg = color === panel || color === bg ? ink : bg;
+  const primary = Platform.OS === "web" && color === accent;
+  const fg = primary ? onMint : color === panel || color === bg ? ink : bg;
   return (
     <Pressable
       accessibilityRole="button"
@@ -172,14 +213,33 @@ export function Button({
       style={({ pressed }) => [
         u.button,
         {
-          backgroundColor: color,
+          backgroundColor: primary ? mint : color,
+          overflow: primary ? "hidden" : undefined,
           opacity: disabled ? 0.44 : pressed ? 0.7 : 1,
         },
         style,
       ]}
     >
+      {primary && light && (
+        <LinearGradient
+          pointerEvents="none"
+          colors={["#98df9b", mint]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={StyleSheet.absoluteFill}
+        />
+      )}
       {icon && <Icon id={icon} color={fg} size={19} />}
-      <T face="title" color={fg} size={18}>
+      <T
+        face={Platform.OS === "web" ? "body" : "title"}
+        color={fg}
+        size={Platform.OS === "web" ? 16 : 18}
+        style={
+          Platform.OS === "web"
+            ? { flexShrink: 1, textAlign: "center" }
+            : undefined
+        }
+      >
         {title}
       </T>
     </Pressable>
@@ -278,7 +338,7 @@ function makeTheme(palette: typeof night) {
 
   return { ...palette, u };
 }
-export const darkTheme = makeTheme(night),
-  lightTheme = makeTheme(day);
+export const darkTheme = makeTheme(Platform.OS === "web" ? webNight : night),
+  lightTheme = makeTheme(Platform.OS === "web" ? webDay : day);
 export const Theme = React.createContext(darkTheme);
 export const useTheme = () => React.useContext(Theme);

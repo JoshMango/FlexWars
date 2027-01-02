@@ -26,4 +26,8 @@ Build the Android game in `mobile/` with Expo, React Native and strict TypeScrip
 
 16. Use [database operations](docs/DATABASE.md) for the web database. Keep the Supabase connection string server-only. Test the real PostgreSQL handler inside a rolled-back transaction, plus sign-in across isolated browser contexts. Preserve separate guest saves.
 
+17. Before every web deployment, including pushes that trigger Vercel, run `npm run check:web` in `mobile/` with Chrome available. Fix failures and verify the affected flows at phone and desktop browser widths in both themes. Record the evidence in `handoff.md`. After deployment confirm the production commit and smoke test the public site.
+
+18. Keep optional browser Trivia Clash separate from `duel.v1`. Neither replays nor Clash award Points. Keep private study notes and deck codes out of the cloud save and network calls. Check the three-answer receipt, repeat-card guard and daily cap when changing study rewards.
+
 The root workspace briefs remain available outside this clone. Keep these repository instructions, the README and SKILLS in sync with the application.

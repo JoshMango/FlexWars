@@ -1,7 +1,8 @@
 import { Pressable } from "./feedback";
 import { useWide } from "./browser";
 import React, { useState } from "react";
-import { View, TextInput, Switch } from "react-native";
+import { PipSummary } from "./PipSummary";
+import { Platform, View, TextInput, Switch } from "react-native";
 import { Arena } from "../arena/Arena";
 import { usePlayback } from "../arena/playback";
 import {
@@ -17,7 +18,8 @@ import { Screen } from "./Battle";
 import { Button, Heading, Icon, Label, T, useTheme } from "./ui";
 export function Studio({ s, save, catalog }: Screen & { catalog: () => void }) {
   const { u, gold, accent, muted, panel, ink, light } = useTheme();
-  const wide = useWide();
+  const wide = useWide(),
+    web = Platform.OS === "web";
   const f = s.fighter;
   const [name, rename] = useState(f.name),
     [signature, sign] = useState(f.signature);
@@ -67,15 +69,17 @@ export function Studio({ s, save, catalog }: Screen & { catalog: () => void }) {
           : undefined
       }
     >
-      <View style={wide ? { flex: 1, gap: 15 } : undefined}>
-        <View style={{ paddingHorizontal: 18 }}>
-          <Heading title="FIGHTER LAB" kicker="Create   /   Autosaved" />
-        </View>
+      <View style={wide ? { flex: 1, gap: web ? 0 : 15 } : undefined}>
+        {!web && (
+          <View style={{ paddingHorizontal: 18 }}>
+            <Heading title="FIGHTER LAB" kicker="Create   /   Autosaved" />
+          </View>
+        )}
         <View
           style={wide ? { borderRadius: 22, overflow: "hidden" } : undefined}
         >
           <Arena
-            height={wide ? 400 : 232}
+            height={wide ? (web ? 350 : 400) : 232}
             light={light}
             studio
             fighters={[f, rival]}
@@ -84,11 +88,14 @@ export function Studio({ s, save, catalog }: Screen & { catalog: () => void }) {
             reduced={s.settings.reduced}
           />
         </View>
+        {web && <PipSummary s={s} />}
         <View style={u.pad}>
-          <View style={u.row}>
-            <T face="title" size={25} numberOfLines={1} style={{ flex: 1 }}>
-              {f.name}
-            </T>
+          <View style={[u.row, web && { justifyContent: "center" }]}>
+            {!web && (
+              <T face="title" size={25} numberOfLines={1} style={{ flex: 1 }}>
+                {f.name}
+              </T>
+            )}
             <Button
               icon={busy ? "speed" : "play"}
               title={busy ? "Skip" : "Preview Ultimate"}
@@ -99,8 +106,11 @@ export function Studio({ s, save, catalog }: Screen & { catalog: () => void }) {
                 else play([{ actor: 0, move: "ultimate" }]);
               }}
             />
+            {web && (
+              <Button title="Open shop" color={panel} onPress={catalog} />
+            )}
           </View>
-          <Button title="Open shop" icon="Create" onPress={catalog} />
+          {!web && <Button title="Open shop" icon="Create" onPress={catalog} />}
           {(busy || staticPreview) && (
             <T color={light ? ink : colors[f.color]} size={22} face="italic">
               {f.signature} · {f.effect}
@@ -108,7 +118,26 @@ export function Studio({ s, save, catalog }: Screen & { catalog: () => void }) {
           )}
         </View>
       </View>
-      <View style={[u.pad, wide && { width: "45%", gap: 16 }]}>
+      <View
+        style={[
+          u.pad,
+          wide && { width: "45%", gap: 16 },
+          web && {
+            backgroundColor: panel,
+            borderRadius: 22,
+            marginHorizontal: wide ? 0 : 10,
+            paddingVertical: 20,
+          },
+        ]}
+      >
+        {web && (
+          <View style={u.row}>
+            <T face="title" size={21}>
+              FIGHTER LAB
+            </T>
+            <T color={accent}>Autosaved</T>
+          </View>
+        )}
         <Label>Fighter name</Label>
         <TextInput
           accessibilityLabel="Fighter name"

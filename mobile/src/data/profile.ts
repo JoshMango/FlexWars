@@ -19,7 +19,7 @@ export type Match = {
 type Receipt = {
   id: number;
   score: number;
-  mode: Mode | Lesson;
+  mode: Mode | Lesson | "Study";
   lifetime: number;
   points: number;
   bonus?: number;
@@ -64,6 +64,7 @@ export type Save = {
   defense: Defense;
   previousDefenses?: Defense[];
   inbox?: { code: string; match: Match }[];
+  studyRewards?: { day: string; used: string[]; points: number };
   train: SetState | null;
   receipts: Receipt[];
   streak?: Streak;
@@ -169,14 +170,18 @@ export function activeDailyStreak(
   now: number,
 ): number {
   if (!streak || streak.days <= 0 || !streak.lastDay) return 0;
-  return streak.lastDay === localDay(now) ||
-    streak.lastDay === previousDay(now)
+  return streak.lastDay === localDay(now) || streak.lastDay === previousDay(now)
     ? streak.days
     : 0;
 }
-export function train(s: Save, mode: Mode, now: number): Save {
+export function train(
+  s: Save,
+  mode: Mode,
+  now: number,
+  expanded = false,
+): Save {
   const id = s.receipts.filter((r) => r.mode === mode).length;
-  return { ...s, train: begin(mode, id, now) };
+  return { ...s, train: begin(mode, id, now, expanded) };
 }
 export function submit(s: Save, value: number, now: number): Save {
   if (!s.train) return s;

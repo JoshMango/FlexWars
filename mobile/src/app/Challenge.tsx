@@ -1,3 +1,4 @@
+import { PipSummary } from "./PipSummary";
 import { PerkArt } from "./PerkArt";
 import { shareCard } from "./card";
 import React, { useEffect, useState } from "react";
@@ -104,13 +105,21 @@ export function Upgrades({
     price = costFor(s.level);
   return (
     <>
-      <Stats build={buildOf(s)} />
+      {web && !rematch ? (
+        <PipSummary s={s} upgrade />
+      ) : (
+        <Stats build={buildOf(s)} />
+      )}
       {s.level === 5 ? (
         <T>Maximum level reached. Try a different perk or move order.</T>
       ) : (
         <>
-          <Label>After upgrade</Label>
-          <Stats build={{ ...buildOf(s), level: s.level + 1 }} />
+          {(!web || rematch) && (
+            <>
+              <Label>After upgrade</Label>
+              <Stats build={{ ...buildOf(s), level: s.level + 1 }} />
+            </>
+          )}
           <T color={muted}>
             {s.points} Points available ·{" "}
             {s.points >= price

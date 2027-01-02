@@ -167,6 +167,41 @@ async function run() {
     await b.click("Log");
     await b.p.getByLabel("Replay defense against Pip").waitFor();
     await b.p.getByText("Sora · Pip").waitFor();
+    await b.p.getByText("NEW DEFENSE", { exact: true }).waitFor();
+    await b.p.getByLabel("1 unread defense").waitFor();
+    const points = async () =>
+      b.p.evaluate(
+        (id) => JSON.parse(localStorage.getItem("flexwars.v1." + id)).points,
+        b.id,
+      );
+    const before = await points();
+    for (const width of [390, 1280]) {
+      await b.p.setViewportSize({ width, height: 844 });
+      for (const theme of ["Dark mode", "Light mode"]) {
+        await b.click("Settings");
+        await b.click(theme);
+        await b.click("Log");
+        await b.p.getByText("NEW DEFENSE", { exact: true }).waitFor();
+        await b.p.screenshot({
+          path:
+            "test-results/defense-" +
+            width +
+            "-" +
+            theme.split(" ")[0] +
+            ".png",
+        });
+      }
+    }
+    await b.click("Replay defense against Pip");
+    await b.click("Skip");
+    await b.click("Close replay");
+    await b.p.getByText("Sora · Pip").waitFor();
+    assert.equal(await points(), before);
+    await b.p.reload();
+    await b.p.getByLabel("Profile · Lynx").waitFor();
+    await b.click("Log");
+    await b.p.getByText("Sora · Pip").waitFor();
+    assert.equal(await b.p.getByText("NEW DEFENSE").count(), 0);
     await a.p.getByText("Lynx · Pip").waitFor();
     await c.click("Log");
     await c.p.getByText("No defenses yet").waitFor();

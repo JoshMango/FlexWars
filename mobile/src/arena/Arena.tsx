@@ -574,7 +574,11 @@ export function Arena(props: Scene & { height: number; lite: boolean }) {
   return (
     <View
       onLayout={({ nativeEvent: { layout } }) =>
-        resize(layout.width / Math.max(1, layout.height))
+        resize(
+          Platform.OS === "web" && (!layout.width || !layout.height)
+            ? 1
+            : layout.width / Math.max(1, layout.height),
+        )
       }
       style={{ height: props.height, overflow: "hidden" }}
     >

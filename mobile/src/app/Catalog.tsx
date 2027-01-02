@@ -21,7 +21,7 @@ import { coats, rival } from "../characters/catalog";
 import { useOrbit, OrbitPad } from "../arena/Orbit";
 import { Arena } from "../arena/Arena";
 import { Pressable, Bounce } from "./feedback";
-import { T, Icon, Button, useTheme } from "./ui";
+import { T, Icon, Button, useTheme, mint } from "./ui";
 import type { Screen } from "./Battle";
 
 export function Portrait({
@@ -92,7 +92,8 @@ export function Catalog({
   studio,
   itemsPage,
 }: { itemsPage?: boolean; studio: () => void; done: () => void } & Screen) {
-  const { u, panel, bg, accent, muted, gold, light, line } = useTheme();
+  const { u, panel, bg, accent, muted, gold, light, line, training } =
+    useTheme();
   const [tab, set] = useState<(typeof sections)[number]>("Bundles");
   const [nativeShop, select] = useState(false);
   const web = Platform.OS === "web",
@@ -100,6 +101,12 @@ export function Catalog({
   const [text, search] = useState("");
   const query = text.trim().toLowerCase();
   const [preview, show] = useState<number>();
+  const [previous, remember] = useState(itemsPage);
+  if (previous !== itemsPage) {
+    remember(itemsPage);
+    search("");
+    change("Bundles");
+  }
   const slot = slots.find((k) => k === tab);
   const f = s.fighter,
     look = preview === undefined ? f : dress(f, preview, slot);
@@ -169,7 +176,18 @@ export function Catalog({
             </View>
           )}
         </View>
-        <View style={[u.row, { paddingHorizontal: 16, paddingVertical: 6 }]}>
+        <View
+          style={[
+            u.row,
+            { paddingHorizontal: 16, paddingVertical: 6 },
+            web && {
+              backgroundColor: panel,
+              borderRadius: 22,
+              marginHorizontal: 8,
+              marginTop: -12,
+            },
+          ]}
+        >
           <View style={{ flex: 1 }}>
             <T size={19} face="title">
               {preview === undefined
@@ -181,7 +199,9 @@ export function Catalog({
                 ? "Try-on only"
                 : s.settings.lite
                   ? "Simplified preview"
-                  : "Drag to rotate"}
+                  : web && wide
+                    ? "Current outfit"
+                    : "Drag to rotate"}
             </T>
           </View>
           {preview === undefined ? (
@@ -218,7 +238,19 @@ export function Catalog({
           )}
         </View>
       </View>
-      <View style={{ flex: 1, minHeight: 0, paddingHorizontal: 12 }}>
+      <View
+        style={{
+          flex: 1,
+          minHeight: 0,
+          paddingHorizontal: 12,
+          ...(web && {
+            backgroundColor: panel,
+            marginTop: 8,
+            borderTopLeftRadius: 22,
+            borderTopRightRadius: 22,
+          }),
+        }}
+      >
         {web ? (
           <View
             style={[
@@ -299,6 +331,9 @@ export function Catalog({
                     title={k}
                     key={k}
                     color={tab === k ? accent : panel}
+                    style={
+                      web ? { minHeight: 38, paddingHorizontal: 13 } : undefined
+                    }
                     onPress={() => change(k)}
                   />
                 ))}
@@ -310,15 +345,17 @@ export function Catalog({
             >
               <T color={muted} size={14} style={{ paddingVertical: 8 }}>
                 {tab === "Bundles"
-                  ? "Choose a full look. Mix pieces in the tabs above."
+                  ? web
+                    ? "Choose a look or mix individual pieces."
+                    : "Choose a full look. Mix pieces in the tabs above."
                   : "Tap a worn piece again to take it off."}
               </T>
               <View
                 style={{
                   flexDirection: "row",
                   flexWrap: "wrap",
-                  justifyContent: "space-between",
-                  gap: 8,
+                  justifyContent: web ? "flex-start" : "space-between",
+                  gap: web ? 0 : 8,
                 }}
               >
                 {!matches.length && <T>No matching looks.</T>}
@@ -350,27 +387,50 @@ export function Catalog({
                         else save(wear(s, i, slot));
                       }}
                       style={{
-                        width:
-                          wide && (!web || width >= 1050) ? "31.8%" : "48%",
-                        borderWidth: 2,
+                        width: web
+                          ? width >= 355 && (!wide || width >= 950)
+                            ? "33.333%"
+                            : "50%"
+                          : wide
+                            ? "31.8%"
+                            : "48%",
+                        borderWidth: web ? 0 : 2,
                         borderColor: active || preview === i ? accent : line,
-                        borderRadius: 22,
+                        borderRadius: web ? 14 : 22,
                         alignItems: "center",
-                        backgroundColor: panel,
+                        backgroundColor:
+                          web && (active || preview === i) ? training : panel,
                         paddingBottom: 10,
                       }}
                     >
                       <Bounce key={String(active)}>
                         <Portrait index={i} />
                       </Bounce>
-                      <T size={19} face="title">
+                      <T
+                        size={web && !wide ? 15 : 19}
+                        face="title"
+                        style={web ? { textAlign: "center" } : undefined}
+                      >
                         {label}
                       </T>
+                      {web && (
+                        <View
+                          style={{
+                            height: 3,
+                            width: "58%",
+                            backgroundColor: active || !cost ? mint : line,
+                            marginVertical: 4,
+                            borderRadius: 2,
+                          }}
+                        />
+                      )}
                       <T size={13} color={cost ? gold : accent}>
                         {active
                           ? "Wearing ✓"
                           : cost
-                            ? (slot ? "Piece · " : "Set · ") + cost + " Points"
+                            ? (web ? "" : slot ? "Piece · " : "Set · ") +
+                              cost +
+                              " Points"
                             : c.cost
                               ? "Owned"
                               : "Free"}

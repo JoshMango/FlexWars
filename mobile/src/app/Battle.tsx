@@ -76,7 +76,10 @@ export function Battle({
   const m = live && !saved.log.length ? { ...saved, player: s.fighter } : saved;
   const reply = m.id !== 0 && m.mode === "local defense" ? returnCode(m) : null;
   const { fast, reduced, lite } = s.settings;
-  const { play, busy, shot, skip } = usePlayback(s.settings);
+  const { play, busy, shot, skip } = usePlayback(
+    s.settings,
+    web && replay?.id === 0 ? replay.log : undefined,
+  );
   const last = m.log[m.log.length - 1],
     result = last?.result;
   const [p, e] = busy
@@ -122,7 +125,7 @@ export function Battle({
           ? "Saved defense · Local"
           : "Local defense";
   const round = shot?.round ?? Math.min(3, m.log.length + 1);
-  const fade = light ? "#f4fbfa00" : "#100e2000";
+  const fade = bg + "00";
   const barHeight = short ? 44 : large ? 76 : 54;
   const [sceneHeight, measure] = React.useState(height);
 
@@ -199,7 +202,7 @@ export function Battle({
           result={busy ? null : result}
         />
         <LinearGradient
-          colors={[bg, light ? "#f4fbfacf" : "#100e20dc", fade]}
+          colors={[bg, bg + (light ? "cf" : "dc"), fade]}
           locations={[0, 0.53, 1]}
           style={{
             position: "absolute",
@@ -210,7 +213,7 @@ export function Battle({
           }}
         />
         <LinearGradient
-          colors={[fade, light ? "#f4fbfaf5" : "#100e20f5", bg]}
+          colors={[fade, bg + "f5", bg]}
           locations={[0, 0.55, 1]}
           style={{
             position: "absolute",

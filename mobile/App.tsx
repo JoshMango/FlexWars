@@ -1,6 +1,8 @@
 import { switchProfile, useCloudSave } from "./src/data/cloud";
 import { WebFrame } from "./src/app/WebFrame";
-import { History, useReports } from "./src/app/History";
+import { TriviaClash } from "./src/app/TriviaClash";
+import { Study } from "./src/app/Study";
+import { History, useReports, useDefenses } from "./src/app/History";
 import {
   Coach,
   Invite,
@@ -61,6 +63,8 @@ const tabs = ["Train", "Battle", "Shop", "Leaderboard", "Social"] as const;
 const web = Platform.OS === "web";
 export type Route =
   | "Items"
+  | "Clash"
+  | "Study"
   | "Level Up"
   | "Build"
   | "Attack Log"
@@ -186,6 +190,7 @@ function Game() {
     ];
   });
   const tab = stack[stack.length - 1];
+  const defenses = useDefenses(s, session, tab === "Defense Log");
   const [expanded, show] = useState(true);
   const [bots, choose] = useState(false);
   const go = useCallback((to: Route) => {
@@ -350,7 +355,6 @@ function Game() {
             {warnings}
             {store ? (
               <Catalog
-                key={tab}
                 itemsPage={tab === "Items"}
                 s={s}
                 save={save}
@@ -388,6 +392,7 @@ function Game() {
           </SafeAreaView>
         </>
       );
+    if (web && tab === "Clash") return <TriviaClash s={s} />;
     if (arena)
       return (
         <>
@@ -498,8 +503,8 @@ function Game() {
                   <History
                     key={tab}
                     defense={tab === "Defense Log"}
+                    feed={defenses}
                     s={s}
-                    session={session}
                     play={play}
                   />
                 ) : tab === "Share" ? (
@@ -600,6 +605,13 @@ function Game() {
                       </View>
                     )}
                   </View>
+                ) : tab === "Study" && web ? (
+                  <Study
+                    key={session?.id ?? "guest"}
+                    s={s}
+                    save={save}
+                    user={session?.id}
+                  />
                 ) : tab === "Train" ? (
                   <Train s={s} save={save} practice={() => go("Practice")} />
                 ) : tab === "Record" ? (
@@ -727,6 +739,7 @@ function Game() {
       <FeedbackProvider s={s}>
         {framed ? (
           <WebFrame
+            unread={defenses.unread}
             tab={tab}
             session={session}
             s={s}

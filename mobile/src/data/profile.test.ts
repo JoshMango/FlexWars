@@ -20,7 +20,17 @@ test("reviewed pack and 300 generated sets", () => {
         .flat()
         .map((row) => row[0]),
     ).size,
-  ).toBe(24);
+  ).toBe(48);
+  expect(Object.keys(packs)).toHaveLength(8);
+  expect(
+    new Set(Array.from({ length: 48 }, (_, i) => tasks("Quick", i)[0].prompt))
+      .size,
+  ).toBe(48);
+  for (const rows of Object.values(packs))
+    for (const [, a, b, c, why] of rows) {
+      expect(new Set([a, b, c]).size).toBe(3);
+      expect(why.length).toBeGreaterThan(12);
+    }
   for (let i = 0; i < 100; i++)
     for (const mode of ["Chill", "Memory", "Quick"] as const) {
       const set = tasks(mode, i);
@@ -93,11 +103,7 @@ test("points can only buy the same item once", () => {
 });
 
 const noon = (day: number) => new Date(2027, 0, day, 12, 0, 0).getTime();
-function completeSet(
-  start: Save,
-  now: number,
-  wrongAt: number[] = [],
-): Save {
+function completeSet(start: Save, now: number, wrongAt: number[] = []): Save {
   let s = train(start, "Quick", now);
   for (let i = 0; i < 3; i++) {
     const ans = s.train!.items[i].answer;
@@ -112,19 +118,13 @@ test("daily streak bonus preserves Day 1 totals and caps Day 2+/Day 7+ to once p
   let s = fresh();
   for (let i = 0; i < 9; i++) s = completeSet(s, noon(1) + i * 1000);
   expect([s.lifetime, s.points, s.streak?.days, s.streak?.bestDays]).toEqual([
-    270,
-    270,
-    1,
-    1,
+    270, 270, 1, 1,
   ]);
   expect(s.receipts.every((r) => r.bonus === undefined)).toBe(true);
 
   s = completeSet(s, noon(2));
   expect([s.lifetime, s.points, s.streak?.days, s.receipts[0].bonus]).toEqual([
-    310,
-    310,
-    2,
-    10,
+    310, 310, 2, 10,
   ]);
   expect(s.streak?.bonusDay).toBe(localDay(noon(2)));
 
@@ -174,11 +174,11 @@ test("missed day resets active streak, 0/3 does not extend streak, and answer st
   s = completeSet(s, noon(2));
   expect(s.streak?.days).toBe(2);
   s = completeSet(s, noon(4));
-  expect([
-    s.streak?.days,
-    s.streak?.bestDays,
-    s.receipts[0].bonus,
-  ]).toEqual([1, 2, undefined]);
+  expect([s.streak?.days, s.streak?.bestDays, s.receipts[0].bonus]).toEqual([
+    1,
+    2,
+    undefined,
+  ]);
 
   let a = train(fresh(), "Quick", noon(5));
   a = submit(a, a.train!.items[0].answer, noon(5) + 10);
@@ -195,9 +195,7 @@ test("missed day resets active streak, 0/3 does not extend streak, and answer st
   q = nextTask(q, noon(5) + 1020);
   q = submit(q, q.train!.items[1].answer, noon(5) + 22000);
   expect([q.train?.pick, q.streak?.answers, q.streak?.bestAnswers]).toEqual([
-    -1,
-    0,
-    2,
+    -1, 0, 2,
   ]);
 });
 

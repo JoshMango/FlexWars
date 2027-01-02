@@ -44,7 +44,11 @@ For a native deployment, set EXPO_PUBLIC_GAME_URL to the authorized HTTPS origin
 
 ## Training engine
 
-`src/training/sets.ts` rotates four original packs, generates arithmetic and explicit addition rules, and uses a reproducible seed per mode and set. Quick uses a deadline in milliseconds passed to submit. Chill and Memory are untimed. Memory hides the code on demand. A set awards a receipt on answer three, even if the app closes before dismissal. The in-repo checks validate structure and generated choices. Independent editorial review and localization are outstanding. Generated content from a future optional model would require review before shipping.
+`src/training/sets.ts` retains the four starter packs for native play. Browser Quick rotates eight packs and generates four arithmetic operations and explicit ascending and descending number rules. A reproducible seed controls each set. Quick uses a deadline in milliseconds passed to submit. Chill and Memory are untimed. Memory hides the code on demand. A set awards a receipt on answer three, even if the app closes before dismissal. The in-repo checks validate unique prompts, rotation and choices. Independent editorial review and localization remain outstanding.
+
+Browser study decks live in versioned local storage per guest or account. Validate imported SD1 codes with `src/data/study.ts` before preview. The optional provider interface has no configured provider. Study receipts contain score and Points. Daily reward state carries prompt markers for duplicate detection. These are local practice controls, not a server-verified economy.
+
+Browser Trivia Clash uses `src/game/triviaClash.ts` and elapsed milliseconds from a monotonic clock. The engine records the prompt, both submissions and post-round HP. Recompute the match with `replayClash` in tests. Practice uses the shared renderer and sound cues without writing regular match outcomes. Human matchmaking and persistent Clash history remain separate roadmap work.
 
 ## Appearance
 

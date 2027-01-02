@@ -1,7 +1,7 @@
 import React from "react";
 import { ScrollView, View, useWindowDimensions } from "react-native";
 import type { Route } from "../../App";
-import { T, Icon, IconName, useTheme } from "./ui";
+import { T, Icon, IconName, mint, onMint, useTheme } from "./ui";
 import type { Session } from "./Social";
 import { Pressable } from "./feedback";
 import { activeDailyStreak, type Save } from "../data/profile";
@@ -23,9 +23,14 @@ const tools: [Route, string, IconName][] = [
 ];
 const groups: [Route, string][][] = [
   [
+    ["Train", "Training"],
+    ["Study", "Study decks"],
+  ],
+  [
     ["Battle", "Bot"],
     ["Friends", "Friends"],
     ["Public", "Public"],
+    ["Clash", "Clash"],
   ],
   [
     ["Create", "Design"],
@@ -52,6 +57,7 @@ export function WebFrame({
   show,
   open,
   bot,
+  unread,
 }: React.PropsWithChildren<{
   tab: Route;
   go: (to: Route) => void;
@@ -62,6 +68,7 @@ export function WebFrame({
   open: boolean;
   show: (value: boolean) => void;
   bot: () => void;
+  unread: number;
 }>) {
   const {
     u,
@@ -70,6 +77,7 @@ export function WebFrame({
     panel,
     line,
     muted,
+    light,
     accent,
     gold,
     training,
@@ -115,12 +123,17 @@ export function WebFrame({
           alignItems: "center",
           justifyContent: compact ? "center" : "flex-start",
           gap: compact ? 2 : 13,
-          backgroundColor: active ? accent : pressed ? training : nav,
+          backgroundColor: active ? training : pressed ? training : nav,
         })}
       >
-        <Icon id={id} color={active ? bg : accent} size={compact ? 20 : 22} />
+        <Icon
+          id={id}
+          color={active ? accent : muted}
+          size={compact ? 20 : 22}
+        />
         <T
-          color={active ? bg : ink}
+          face={active ? "title" : "body"}
+          color={active ? accent : ink}
           size={compact ? (width < 370 ? 9 : 11) : 17}
           numberOfLines={1}
         >
@@ -132,6 +145,30 @@ export function WebFrame({
                 ? "Tutorial"
                 : label}
         </T>
+        {to === "Defense Log" && unread > 0 && (
+          <View
+            accessible
+            accessibilityLabel={
+              unread + (unread === 1 ? " unread defense" : " unread defenses")
+            }
+            style={{
+              position: "absolute",
+              top: compact ? 0 : 13,
+              right: compact ? 1 : 12,
+              backgroundColor: mint,
+              borderRadius: 12,
+              minWidth: 19,
+              height: 19,
+              alignItems: "center",
+              justifyContent: "center",
+              paddingHorizontal: 4,
+            }}
+          >
+            <T color={onMint} size={12} face="title">
+              {unread > 99 ? "99+" : unread}
+            </T>
+          </View>
+        )}
       </Pressable>
     );
   };
@@ -140,7 +177,7 @@ export function WebFrame({
       style={[
         u.row,
         {
-          backgroundColor: bg,
+          backgroundColor: light ? panel : bg,
           borderRadius: 25,
           padding: 3,
           gap: 1,
@@ -164,12 +201,18 @@ export function WebFrame({
               flex: 1,
               alignItems: "center",
               justifyContent: "center",
-              backgroundColor: active ? accent : bg,
-              borderRadius: 21,
+              backgroundColor: light ? panel : active ? mint : bg,
+              borderRadius: light ? 0 : 21,
+              borderBottomWidth: light ? 3 : 0,
+              borderBottomColor: active ? mint : "transparent",
               minHeight: slim ? 34 : 38,
             }}
           >
-            <T color={active ? bg : ink} size={15}>
+            <T
+              color={light ? (active ? accent : muted) : active ? onMint : ink}
+              size={15}
+              style={light ? { letterSpacing: 0.6 } : undefined}
+            >
               {label}
             </T>
           </Pressable>
@@ -314,14 +357,14 @@ export function WebFrame({
                 accessibilityLabel="Sign in/register"
                 onPress={() => go("Account")}
                 style={{
-                  backgroundColor: accent,
+                  backgroundColor: mint,
                   borderRadius: 24,
                   paddingHorizontal: phone ? 12 : 18,
                   minHeight: 40,
                   justifyContent: "center",
                 }}
               >
-                <T color={bg} size={phone ? 14 : 16}>
+                <T color={onMint} face="title" size={phone ? 14 : 16}>
                   Sign in/register
                 </T>
               </Pressable>
@@ -400,7 +443,7 @@ export function WebFrame({
                 size={13}
                 style={{ paddingLeft: 16, marginTop: 6 }}
               >
-                Local play
+                {session ? "Signed in" : "Guest play"}
               </T>
             )}
           </ScrollView>

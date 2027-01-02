@@ -58,26 +58,57 @@ export function useReports(s: Save, save: Screen["save"], session?: Session) {
 }
 
 type Row = { key: string; match: Match };
-export function History({
-  s,
-  session,
-  defense,
-  play,
-}: {
-  s: Save;
-  session?: Session;
-  defense: boolean;
-  play: (m: Match) => void;
-}) {
-  const { u, accent, muted, panel, ink, pink } = useTheme();
-  const [remote, set] = useState<Row[]>([]),
-    [refresh, reload] = useState(0),
-    [status, message] = useState("");
+
+function readSeen(key: string): string[] {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) ?? "[]");
+    return Array.isArray(value)
+      ? value.filter((x) => typeof x === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+export function useDefenses(
+  s: Save,
+  session: Session | undefined,
+  viewing: boolean,
+) {
+  const key = "flexwars.seen." + (session?.id ?? "guest");
+  const [seen, mark] = useState<{ key: string; ids: string[] }>(() => ({
+    key,
+    ids: Platform.OS === "web" ? readSeen(key) : [],
+  }));
+  const [feed, update] = useState<{ key: string; rows: Row[]; error: string }>({
+    key,
+    rows: [],
+    error: "",
+  });
+  const [refresh, reload] = useState(0);
   const token = session?.token;
   const online =
-    defense &&
+    Platform.OS === "web" &&
     location.protocol !== "file:" &&
     !!(token || s.shared || s.archived?.length || s.revoked?.length);
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const sync = () => mark({ key, ids: readSeen(key) });
+    const change = (e: StorageEvent) => {
+      if (e.key === key) sync();
+    };
+    const retry = () => {
+      if (!document.hidden) reload((n) => n + 1);
+    };
+    sync();
+    window.addEventListener("storage", change);
+    window.addEventListener("online", retry);
+    document.addEventListener("visibilitychange", retry);
+    return () => {
+      window.removeEventListener("storage", change);
+      window.removeEventListener("online", retry);
+      document.removeEventListener("visibilitychange", retry);
+    };
+  }, [key]);
   useEffect(() => {
     if (!online) return;
     let active = true;
@@ -99,30 +130,66 @@ export function History({
         for (const entry of data.records)
           result.set(entry.key, { key: entry.key, match: rebuild(entry) });
       } while (links.length);
-      if (active) {
-        set(
-          [...result.values()].sort(
+
+      if (active)
+        update({
+          key,
+          rows: [...result.values()].sort(
             (a, b) => b.match.finishedAt! - a.match.finishedAt!,
           ),
-        );
-        message("");
-      }
+          error: "",
+        });
     };
     void load().catch(() => {
       if (active)
-        message(
-          "Couldn’t refresh your defense history. Check the connection and try again.",
-        );
+        update((prev) => ({
+          key,
+          rows: prev.key === key ? prev.rows : [],
+          error: "Couldn’t refresh defenses. Check your connection and retry.",
+        }));
     });
     return () => {
       active = false;
     };
-  }, [online, token, refresh, s.shared, s.archived, s.revoked]);
+  }, [online, token, key, viewing, refresh, s.shared, s.archived, s.revoked]);
+  const rows: Row[] = [
+    ...(online && feed.key === key ? feed.rows : []),
+    ...(s.inbox ?? []).map(({ code, match }) => ({ key: code, match })),
+  ];
+  const ids = new Set(seen.key === key ? seen.ids : []);
+  function opened(id: string) {
+    const next = [...new Set([...ids, ...readSeen(key), id])];
+    mark({ key, ids: next });
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      /* keep the badge updated in memory */
+    }
+  }
+  return {
+    online,
+    rows,
+    opened,
+    ids,
+    unread: rows.filter((r) => !ids.has(r.key)).length,
+    status: online && feed.key === key ? feed.error : "",
+    retry: () => reload((n) => n + 1),
+  };
+}
+export function History({
+  s,
+  feed,
+  defense,
+  play,
+}: {
+  s: Save;
+  feed: ReturnType<typeof useDefenses>;
+  defense: boolean;
+  play: (m: Match) => void;
+}) {
+  const { u, accent, muted, panel, ink, pink, training } = useTheme();
   const rows: Row[] = defense
-    ? [
-        ...remote,
-        ...(s.inbox ?? []).map(({ code, match }) => ({ key: code, match })),
-      ]
+    ? feed.rows
     : [...s.matches.filter(attacked), ...(s.olderAttacks ?? [])].map(
         (match) => ({ match, key: String(match.id) }),
       );
@@ -132,12 +199,8 @@ export function History({
         <T face="title" size={30}>
           {defense ? "Defenses" : "Attacks"}
         </T>
-        {online && (
-          <Button
-            title="Refresh"
-            color={panel}
-            onPress={() => reload(refresh + 1)}
-          />
+        {defense && feed.online && (
+          <Button title="Refresh" color={panel} onPress={feed.retry} />
         )}
       </View>
       <T color={muted}>
@@ -145,7 +208,12 @@ export function History({
           ? "Duels against your shared Pip, including imported results."
           : "Duels you started against other players. Bot battles are in Fight record."}
       </T>
-      {!!status && <T color={pink}>{status}</T>}
+      {defense && !!feed.status && <T color={pink}>{feed.status}</T>}
+      {defense && feed.unread > 0 && (
+        <T face="title" color={accent} size={19}>
+          While you were away · {feed.unread} new
+        </T>
+      )}
       {!rows.length && (
         <View style={[u.card, { paddingVertical: 33, alignItems: "center" }]}>
           <Icon id={defense ? "skill" : "Battle"} color={accent} size={34} />
@@ -160,6 +228,7 @@ export function History({
         </View>
       )}
       {rows.map(({ key, match: m }) => {
+        const unread = defense && !feed.ids.has(key);
         const f = m.enemy.fighter,
           end = m.log.at(-1)!;
         return (
@@ -172,8 +241,16 @@ export function History({
               " against " +
               f.name
             }
-            onPress={() => play(m)}
-            style={[u.card, u.row, { paddingHorizontal: 8, gap: 5 }]}
+            onPress={() => {
+              if (unread) feed.opened(key);
+              play(m);
+            }}
+            style={[
+              u.card,
+              u.row,
+              unread && { backgroundColor: training, borderColor: accent },
+              { paddingHorizontal: 8, gap: 5 },
+            ]}
           >
             <View
               style={{
@@ -189,6 +266,11 @@ export function History({
               />
             </View>
             <View style={{ flex: 1, gap: 3 }}>
+              {unread && (
+                <T color={accent} face="title" size={13}>
+                  NEW DEFENSE
+                </T>
+              )}
               <T face="title" size={21}>
                 {m.opponent ? m.opponent + " · " : ""}
                 {f.name}

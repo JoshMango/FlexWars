@@ -19,14 +19,16 @@ export function cues(log: Round[]): Cue[] {
     })),
   );
 }
-export function usePlayback(settings: Save["settings"]) {
+export function usePlayback(settings: Save["settings"], opening?: Round[]) {
   const basic = useAudioPlayer(require("../../assets/basic.wav")),
     skill = useAudioPlayer(require("../../assets/skill.wav")),
     ultimate = useAudioPlayer(require("../../assets/ultimate.wav")),
     counter = useAudioPlayer(require("../../assets/counter.wav"));
-  const [sequence, set] = useState<(Shot & Cue)[]>([]);
+  const [sequence, set] = useState<(Shot & Cue)[]>(() =>
+    opening ? timeline(cues(opening), settings) : [],
+  );
   const shot = sequence[0];
-  const { fast, reduced, mute } = settings;
+  const { mute } = settings;
   // Pause before Expo releases native players in its passive unmount effect.
   useLayoutEffect(() => {
     const cue = shot;
@@ -52,16 +54,17 @@ export function usePlayback(settings: Save["settings"]) {
     };
   }, [shot, mute, basic, skill, ultimate, counter]);
   function play(list: Cue[]) {
-    if (reduced) return;
-    let start = Date.now();
-    set(
-      list.map((cue) => {
-        const length = (cue.move === "ultimate" ? 1950 : 1130) / (fast ? 2 : 1);
-        const frame = { ...cue, length, start };
-        start += length;
-        return frame;
-      }),
-    );
+    set(timeline(list, settings));
   }
   return { shot, busy: !!shot, play, skip: () => set([]) };
+}
+function timeline(list: Cue[], { fast, reduced }: Save["settings"]) {
+  if (reduced) return [];
+  let start = Date.now();
+  return list.map((cue) => {
+    const length = (cue.move === "ultimate" ? 1950 : 1130) / (fast ? 2 : 1);
+    const frame = { ...cue, length, start };
+    start += length;
+    return frame;
+  });
 }

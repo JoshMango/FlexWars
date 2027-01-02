@@ -1,7 +1,9 @@
 import { Pressable } from "./feedback";
 import { useWide } from "./browser";
 import React, { useState, useEffect } from "react";
-import { View } from "react-native";
+import { Portrait } from "./Catalog";
+import Svg, { Path, Circle } from "react-native-svg";
+import { Platform, View } from "react-native";
 
 import {
   activeDailyStreak,
@@ -11,7 +13,7 @@ import {
   train,
 } from "../data/profile";
 import { Screen } from "./Battle";
-import { Button, Heading, Icon, Label, T, useTheme } from "./ui";
+import { Button, Heading, Icon, Label, mint, T, useTheme } from "./ui";
 export function Train({
   s,
   save,
@@ -32,6 +34,7 @@ export function Train({
     training,
   } = useTheme();
   const wide = useWide();
+  const web = Platform.OS === "web";
   const t = s.train;
   const [now, tick] = useState(Date.now);
   const activeDays = activeDailyStreak(s.streak, now);
@@ -58,25 +61,92 @@ export function Train({
   if (!t)
     return (
       <View
-        style={[u.pad, wide && { width: 680, alignSelf: "center", gap: 20 }]}
+        style={[
+          u.pad,
+          wide && { width: 680, alignSelf: "center", gap: web ? 14 : 20 },
+        ]}
       >
-        <Heading
-          title="TRAINING"
-          kicker={
-            "Level " + s.level + "   /   " + s.lifetime + " lifetime Points"
-          }
-        />
-        <View style={{ backgroundColor: line, height: 6, borderRadius: 5 }}>
+        {web ? (
           <View
             style={{
-              borderRadius: 5,
-              height: 6,
-              backgroundColor: accent,
-              width: (Math.min(100, (s.points / (30 * s.level)) * 100) +
-                "%") as `${number}%`,
+              backgroundColor: training,
+              overflow: "hidden",
+              borderRadius: 28,
+              minHeight: 132,
+              justifyContent: "center",
+              paddingHorizontal: 20,
             }}
-          />
-        </View>
+          >
+            <View
+              pointerEvents="none"
+              style={{ position: "absolute", right: 0, bottom: 0 }}
+            >
+              <Svg width={260} height={132} viewBox="0 0 260 132">
+                <Circle cx="194" cy="72" r="57" fill={mint} opacity={0.24} />
+                <Circle
+                  cx="194"
+                  cy="72"
+                  r="49"
+                  fill="none"
+                  stroke={mint}
+                  strokeWidth="1"
+                  opacity={0.6}
+                />
+                <Path
+                  fill={mint}
+                  opacity={0.35}
+                  d="M10 132Q69 88 116 103T260 72V132Z"
+                />
+                <Path fill={mint} d="M60 132Q145 88 194 110T260 94V132Z" />
+                <Path
+                  fill="#fff"
+                  d="M143 27l3 8 7 3-7 3-3 8-3-8-7-3 7-3Z M233 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"
+                />
+              </Svg>
+              <View
+                style={{
+                  position: "absolute",
+                  bottom: 25,
+                  right: 24,
+                  transform: [{ scale: 1.12 }, { rotate: "7deg" }],
+                }}
+              >
+                <Portrait
+                  index={s.fighter.outfit?.Head ?? 0}
+                  plain={s.fighter.outfit?.Head === undefined}
+                  coat={s.fighter.coat}
+                />
+              </View>
+            </View>
+            <View style={{ marginRight: 92, gap: 3 }}>
+              <Label color={accent}>Level {s.level}</Label>
+              <T face="title" size={wide ? 37 : 27}>
+                Training
+              </T>
+              <T color={ink}>{s.lifetime} lifetime Points</T>
+            </View>
+          </View>
+        ) : (
+          <>
+            <Heading
+              title="TRAINING"
+              kicker={
+                "Level " + s.level + "   /   " + s.lifetime + " lifetime Points"
+              }
+            />
+            <View style={{ backgroundColor: line, height: 6, borderRadius: 5 }}>
+              <View
+                style={{
+                  borderRadius: 5,
+                  height: 6,
+                  backgroundColor: accent,
+                  width: (Math.min(100, (s.points / (30 * s.level)) * 100) +
+                    "%") as `${number}%`,
+                }}
+              />
+            </View>
+          </>
+        )}
         <View
           style={{
             backgroundColor: panel,
@@ -150,7 +220,9 @@ export function Train({
             }
           />
           <View
-            style={wide ? { alignItems: "flex-end", gap: 2 } : [u.row, { gap: 8 }]}
+            style={
+              wide ? { alignItems: "flex-end", gap: 2 } : [u.row, { gap: 8 }]
+            }
           >
             <Label>Answer streak</Label>
             <View
@@ -170,7 +242,9 @@ export function Train({
           </View>
         </View>
         <T color={muted}>
-          Three tasks per set. Earn 10 Points per correct answer.
+          {web
+            ? "3 tasks · 10 Points per correct answer"
+            : "Three tasks per set. Earn 10 Points per correct answer."}
         </T>
         <View
           style={{
@@ -198,7 +272,7 @@ export function Train({
                 accessibilityLabel={mode}
                 onPress={() => {
                   tick(Date.now());
-                  save(train(s, mode, Date.now()));
+                  save(train(s, mode, Date.now(), web));
                 }}
               >
                 <View
@@ -206,19 +280,32 @@ export function Train({
                     height: 54,
                     width: 54,
                     borderRadius: 27,
-                    backgroundColor: color,
+                    backgroundColor: web ? training : color,
                     justifyContent: "center",
                     alignItems: "center",
                   }}
                 >
                   <Icon
-                    id={i === 0 ? "ultimate" : i === 1 ? "tiles" : "Train"}
+                    id={
+                      i === 0
+                        ? "ultimate"
+                        : i === 1
+                          ? "tiles"
+                          : web
+                            ? "cards"
+                            : "Train"
+                    }
                     size={28}
-                    color={bg}
+                    color={web ? accent : bg}
                   />
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <View style={[u.row, { justifyContent: "flex-start" }]}>
+                  <View
+                    style={[
+                      u.row,
+                      { justifyContent: "flex-start", flexWrap: "wrap" },
+                    ]}
+                  >
                     <T face="title" size={24}>
                       {mode}
                     </T>
@@ -236,7 +323,7 @@ export function Train({
                     }
                   </T>
                 </View>
-                <Icon id="next" color={color} />
+                <Icon id="next" color={web ? accent : color} />
               </Pressable>
             );
           })}
@@ -352,7 +439,8 @@ export function Train({
                     u.button,
                     {
                       backgroundColor: color,
-                      width: t.mode === "Chill" ? "31%" : "100%",
+                      width:
+                        t.mode === "Chill" ? (web ? "30%" : "31%") : "100%",
                       minHeight: 60,
                     },
                   ]}

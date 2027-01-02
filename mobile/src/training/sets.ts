@@ -176,6 +176,182 @@ export const packs: Record<string, Row[]> = {
       "A diameter spans the circle. A radius reaches only halfway.",
     ],
   ],
+  Science: [
+    [
+      "Which instrument measures temperature?",
+      "Thermometer",
+      "Barometer",
+      "Compass",
+      "Thermometers measure temperature. A barometer measures air pressure.",
+    ],
+    [
+      "Which material will a magnet usually attract?",
+      "Iron",
+      "Glass",
+      "Rubber",
+      "Iron is magnetic, so an ordinary magnet can pull an iron nail.",
+    ],
+    [
+      "Which change turns liquid water into ice?",
+      "Freezing",
+      "Melting",
+      "Boiling",
+      "When water freezes, it changes from a liquid into a solid.",
+    ],
+    [
+      "What carries sound from a speaker to your ear through air?",
+      "Vibrations",
+      "Light rays",
+      "Electric sparks",
+      "The speaker moves back and forth, sending pressure waves through the air.",
+    ],
+    [
+      "Which body part pumps blood around your body?",
+      "Heart",
+      "Lung",
+      "Stomach",
+      "The heart squeezes to push blood through blood vessels.",
+    ],
+    [
+      "Which unit measures electric current?",
+      "Ampere",
+      "Volt",
+      "Watt",
+      "Current is measured in amperes. Volts measure voltage and watts measure power.",
+    ],
+  ],
+  Geography: [
+    [
+      "Which continent contains the Sahara Desert?",
+      "Africa",
+      "Asia",
+      "Australia",
+      "The Sahara stretches across much of northern Africa.",
+    ],
+    [
+      "Which ocean separates Japan from California?",
+      "Pacific",
+      "Atlantic",
+      "Indian",
+      "Japan sits on the western side of the Pacific and California on the eastern side.",
+    ],
+    [
+      "Which direction is opposite southwest?",
+      "Northeast",
+      "Northwest",
+      "Southeast",
+      "Reverse both parts of southwest to get northeast.",
+    ],
+    [
+      "Which line divides Earth into northern and southern halves?",
+      "Equator",
+      "Prime meridian",
+      "Arctic Circle",
+      "The equator lies at zero degrees latitude.",
+    ],
+    [
+      "What is a piece of land surrounded by water called?",
+      "Island",
+      "Peninsula",
+      "Valley",
+      "An island has water on all sides. A peninsula stays connected to other land.",
+    ],
+    [
+      "Which country is home to Mount Fuji?",
+      "Japan",
+      "Chile",
+      "Italy",
+      "Mount Fuji stands on Honshu, the largest island of Japan.",
+    ],
+  ],
+  Technology: [
+    [
+      "How many bits make one byte in modern computers?",
+      "8",
+      "4",
+      "16",
+      "A byte holds eight binary digits, each a zero or a one.",
+    ],
+    [
+      "Which device turns a paper photo into a digital image?",
+      "Scanner",
+      "Projector",
+      "Printer",
+      "A scanner reads light reflected off the photo and records it as pixels.",
+    ],
+    [
+      "Which pair of digits does binary use?",
+      "0 and 1",
+      "1 and 2",
+      "0 and 9",
+      "Binary is base two, so it uses just two digits.",
+    ],
+    [
+      "What is a single dot in a digital image called?",
+      "Pixel",
+      "Byte",
+      "Frame",
+      "A grid of tiny colored picture elements, or pixels, forms the image.",
+    ],
+    [
+      "Which keyboard key normally erases the character to the left of the cursor?",
+      "Backspace",
+      "Enter",
+      "Tab",
+      "Backspace deletes backward from the typing position.",
+    ],
+    [
+      "Which file extension normally identifies a sound recording?",
+      ".wav",
+      ".png",
+      ".txt",
+      "WAV files hold audio. PNG files hold images and TXT files hold text.",
+    ],
+  ],
+  Music: [
+    [
+      "Which instrument has black and white keys and hammers that strike strings?",
+      "Piano",
+      "Flute",
+      "Violin",
+      "A piano key moves a small hammer that hits a string.",
+    ],
+    [
+      "What does the tempo of music describe?",
+      "Speed",
+      "Volume",
+      "Pitch",
+      "Tempo tells musicians how fast the beat moves.",
+    ],
+    [
+      "How many strings does a standard violin have?",
+      "Four",
+      "Six",
+      "Eight",
+      "The four violin strings are usually tuned to G, D, A and E.",
+    ],
+    [
+      "Which sign tells a musician to stay silent for a measured time?",
+      "Rest",
+      "Clef",
+      "Sharp",
+      "A rest marks a stretch of silence with a specific length.",
+    ],
+    [
+      "Which instrument is played by blowing across a hole near one end?",
+      "Concert flute",
+      "Trumpet",
+      "Clarinet",
+      "A flutist directs air across the edge of the mouth hole to create vibrations.",
+    ],
+    [
+      "How many quarter notes last as long as one whole note?",
+      "Four",
+      "Two",
+      "Three",
+      "Each quarter note lasts one fourth of a whole note.",
+    ],
+  ],
 };
 export type Task = {
   topic: string;
@@ -196,7 +372,7 @@ function choice(
   return { topic, prompt, options, answer, why };
 }
 export type Mode = "Quick" | "Chill" | "Memory";
-export function tasks(mode: Mode, id: number): Task[] {
+export function tasks(mode: Mode, id: number, expanded = true): Task[] {
   let seed = (id + 7) * 971;
   function pick(max: number) {
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
@@ -238,17 +414,29 @@ export function tasks(mode: Mode, id: number): Task[] {
         why: b + " stands out among the " + a + " tiles.",
       };
     });
-  const topic = Object.keys(packs)[id % 4];
+  const topics = Object.keys(packs).slice(0, expanded ? undefined : 4);
+  const topic = topics[id % topics.length];
   const x = 4 + pick(16),
     y = 2 + pick(8),
     product = id % 2 === 1;
-  const sum = product ? x * y : x + y,
-    calc = x + (product ? " × " : " + ") + y;
-  const a = pick(12) + 1,
-    d = pick(5) + 2,
+  const reverse = expanded && id % 4 >= 2;
+  const sum = reverse ? x : product ? x * y : x + y,
+    calc = reverse
+      ? product
+        ? x * y + " ÷ " + y
+        : x + y + " − " + y
+      : x + (product ? " × " : " + ") + y;
+  const base = pick(12) + 1,
+    down = expanded && id % 3 === 2,
+    d = (pick(5) + 2) * (down ? -1 : 1),
+    a = down ? base - 3 * d : base,
     end = a + 3 * d;
   return [
-    choice(topic, packs[topic][Math.floor(id / 4) % 6], pick(3)),
+    choice(
+      topic,
+      packs[topic][Math.floor(id / topics.length) % packs[topic].length],
+      pick(3),
+    ),
     choice(
       "Math",
       [
@@ -256,33 +444,41 @@ export function tasks(mode: Mode, id: number): Task[] {
         String(sum),
         String(sum + 1),
         String(sum - 2),
-        product
-          ? y + " groups of " + x + " give " + sum + "."
-          : "Start at " + x + " and count up " + y + " to reach " + sum + ".",
+        reverse
+          ? product
+            ? x + " groups of " + y + " make " + x * y + "."
+            : x + " plus " + y + " makes " + (x + y) + "."
+          : product
+            ? y + " groups of " + x + " give " + sum + "."
+            : "Start at " + x + " and count up " + y + " to reach " + sum + ".",
       ],
       pick(3),
     ),
     choice(
       "Logic",
       [
-        "Add " +
-          d +
+        (down ? "Subtract " : "Add ") +
+          Math.abs(d) +
           " each time. What comes next?\n" +
           [a, a + d, a + 2 * d, "?"].join("   ·   "),
         String(end),
         String(end + 1),
         String(end - d + 1),
-        "Add " + d + " to " + (end - d) + " to get " + end + ".",
+        (down ? "Subtract " + -d + " from " : "Add " + d + " to ") +
+          (end - d) +
+          " to get " +
+          end +
+          ".",
       ],
       pick(3),
     ),
   ];
 }
-export function begin(mode: Mode, id: number, now: number) {
+export function begin(mode: Mode, id: number, now: number, expanded = false) {
   return {
     mode,
     id,
-    items: tasks(mode, id),
+    items: tasks(mode, id, expanded),
     index: 0,
     score: 0,
     pick: null as number | null,
