@@ -3,7 +3,7 @@
 Single shared coordination board for all agents and contributors working on **`JoshMango/FlexWars`**.
 
 - **Canonical location:** `handoff.md` (repo root, published on `main` and synced to feature branches)
-- **Last updated:** `2027-01-03 01:15 +08:00` (`bern`, `bern-fle-2`)
+- **Last updated:** `2027-01-03 02:24 +08:00` (`mango`, `mango-public-schema`)
 
 ---
 
@@ -52,6 +52,7 @@ Every task, defect, milestone note, or status update in this file **must** label
 ## 4. Active Milestones by Contributor
 
 ### `[mango]` Active Focus (`main`)
+- [mango · mango-public-schema] Move the nine game tables to `public` with server-only access. Keep FLE-16 open for server validation and native sync.
 - [mango · mango-supabase] PRs #1, #2 and #3 merged into main. The hosted web backend uses Supabase PostgreSQL. Sessions now store digests. Browser guests remain local and signed-in saves are scoped by UID.
 
 ### `[bern]` Active Focus (`bern-fle-2`)
@@ -65,6 +66,7 @@ Every task, defect, milestone note, or status update in this file **must** label
 
 | ID | Author | Branch | Type | Severity | Title / Scope | Owner | Status | Updated (+08:00) | Location / Repro | Resolution / Notes |
 |---|---|---|---|---|---|---|---|---|---|---|
+| WEB-SCHEMA | `mango` | `mango-public-schema` | Infrastructure | High | Move game tables and require shared handoff updates | mango | IN_PROGRESS | `2027-01-03 02:24 +08:00` | `hosting/postgres.cjs`, `supabase/migrations/`, `AGENTS.md` | Confirmed nine tables and an empty public schema. Deploy compatibility first, then migrate and verify access and saved progress. |
 | `FLE-3` | `bern` | `bern` | Feature | High | Add Daily & Session Training Streaks with bounded Day 2+ bonus (`+10` / `+20` once/day), pure save logic, Train + WebFrame UI, and Jest tests | Main / Orchestrator (`bern`) | `DONE` | `2027-01-02 20:28 +08:00` | `mobile/src/data/profile.ts`, `mobile/src/game/challenge.ts`, `mobile/src/app/ui.tsx`, `mobile/src/app/Train.tsx`, `mobile/src/app/WebFrame.tsx`, `mobile/src/data/profile.test.ts` | Committed and pushed to `origin/bern` after QA Pass 2 passed all gates (`typecheck`, `lint`, `24/24` Jest, `build:web`, `9/9` Playwright `test:web`, `0` new `unslop-anything`, `32/32` viewport checks). Marked `Done` in Linear. |
 | `DEF-001` | `bern` | `bern` | Defect | `P1` | `WebFrame` header daily-streak pill overlapped `FLEXWARS` wordmark at `380–390px` (with Back) and `Public` tab at `890px` (3-tab screens) | Main / Orchestrator (`bern`) | `DONE` | `2027-01-02 20:28 +08:00` | `mobile/src/app/WebFrame.tsx:245-268` · Viewports `375`, `380`, `390` (Back), `415` (no Back), `445` (Back), `890` (Battle 3-tab), `980` (Battle 3-tab), `1280` (Light & Dark, `12d` & `100d`) | Verified fixed in QA Pass 2 (`32/32` checks, `0` failures) and shipped with `FLE-3` commit on `origin/bern`. |
 | `FLE-20` | `bern` | `bern-fle-20` | Feature | High | Persist login sessions across page refresh & app restart (separate `flexwars.session.v1` token storage, SQLite `sessions` table in `social.cjs`, auto-restore + cross-tab sync, updated `friends.cjs` test) | Main / Orchestrator (`bern`) | `DONE` | `2027-01-02 20:44 +08:00` | `mobile/src/data/storage.ts`, `mobile/src/data/storage.web.ts`, `mobile/scripts/social.cjs`, `mobile/src/app/Social.tsx`, `mobile/App.tsx`, `mobile/scripts/friends.cjs` | Committed (`a73d8e1`) and pushed to `origin/bern-fle-20` (isolated off `main`), opened PR #2 (`https://github.com/JoshMango/FlexWars/pull/2`), and marked `Done` in Linear. QA Pass (`2027-01-02 20:40 +08:00`) passed all gates (`typecheck`, `lint`, `24/24` Jest, `build:web`, `9/9` Playwright `test:web`, `0` new `unslop-anything`, plus live Playwright verification of SQLite server-restart persistence, cross-tab sign-in/out sync, `503`/offline token preservation, `401` token deletion, LAN `:4188` isolation, and zero stored passwords). |

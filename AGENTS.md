@@ -19,7 +19,10 @@ Build the Android game in `mobile/` with Expo, React Native and strict TypeScrip
 13. Run the multi-tab challenge test and the Pip purchases test against a fresh web export. Test link previews without sending messages. Do not mix cached practice with verified results.
 
 14. Keep WebFrame and browser history behavior scoped to the browser. Check both sidebar transitions, reduced motion, fixed subtabs, search and outfit changes after a turn. Exercise defense access with unrelated accounts and guest links. Keep server-delivered logs separate from verified progression.
-15. Read `handoff.md` at the start of each session for shared cross-contributor context, active branch status, and Linear roadmap alignment. Label every handoff entry or update with its author (`mango` for repo owner, `bern` for contributor) and branch, and keep feature changes on their own branch until verified and merged.
+
+15. **Always read and update [handoff.md](handoff.md).** At the start of every work session, fetch the latest `origin/main`, read its handoff and reconcile it with the current branch before choosing work. Check the [FlexWars Linear board](https://linear.app/flexwars/team/FLE/all) when available. Claim the task in the ledger before editing shared files. Update it at every status change, before handing work to another agent and before ending a session, including blocked or unfinished work.
+
+    Use the board's status values, author (`mango` for the owner or `bern` for the contributor), branch, issue ID when available and timestamp in UTC+08:00. Record what changed, test evidence, blockers and the next action. Refresh the header timestamp. Re-read the latest board before committing, preserve other contributors' edits and coordinate sequential updates. A read-only agent must send its handoff to the coordinating writer. Keep feature changes on their own branch until verified and merged.
 
 16. Use [database operations](docs/DATABASE.md) for the web database. Keep the Supabase connection string server-only. Test the real PostgreSQL handler inside a rolled-back transaction, plus sign-in across isolated browser contexts. Preserve separate guest saves.
 
