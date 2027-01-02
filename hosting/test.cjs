@@ -37,6 +37,35 @@ async function post(body, token, route = "social") {
 }
 
 transaction(async (db, client) => {
+  const tables = [
+    "players",
+    "sessions",
+    "profiles",
+    "links",
+    "blocks",
+    "invites",
+    "cards",
+    "duels",
+    "saves",
+  ];
+  // Check effective permissions, including privileges inherited from other roles.
+  const { rows } = await client.query(
+    `select relname
+       from pg_class
+      where relnamespace = 'public'::regnamespace and relkind = 'r'
+        and relname = any($1::text[]) and relrowsecurity
+        and to_regclass(relname) = oid
+        and not exists (
+          select 1 from unnest(array['anon','authenticated','service_role']) as client(role_name)
+          where has_table_privilege(role_name, oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+             or has_any_column_privilege(role_name, oid, 'SELECT,INSERT,UPDATE,REFERENCES')
+        )`,
+    [tables],
+  );
+  assert.deepEqual(rows.map((r) => r.relname).sort(), tables.sort());
+  console.log(
+    "PASS nine public tables, server lookup, RLS and Data API isolation",
+  );
   pg.transaction = (fn) => fn(db);
   game = require("../api/game.js");
   const user = () => ({

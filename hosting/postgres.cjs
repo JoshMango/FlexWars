@@ -51,8 +51,7 @@ async function transaction(fn) {
   const client = await database().connect();
   try {
     await client.query("BEGIN");
-    // Support both sides of the atomic table move during the Vercel rollout.
-    await client.query("SET LOCAL search_path TO pg_catalog,flexwars,public");
+    await client.query("SET LOCAL search_path TO pg_catalog,public");
     const result = await fn(statements(client), client);
     await client.query(result?.status >= 400 ? "ROLLBACK" : "COMMIT");
     return result;
