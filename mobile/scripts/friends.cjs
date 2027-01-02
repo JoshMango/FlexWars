@@ -46,7 +46,36 @@ async function run() {
     const a = await user("Sora"),
       b = await user("Lynx");
 
+    assert.ok(
+      await a.p.evaluate(() => localStorage.getItem("flexwars.session.v1")),
+    );
     await a.p.reload();
+    await a.p.getByLabel("Profile · Sora", { exact: true }).waitFor();
+    await a.click("Profile · Sora");
+    await a.p.getByLabel("Sign out").waitFor();
+
+    await a.click("Sign out");
+    await a.p.getByLabel("Sign in/register", { exact: true }).waitFor();
+    assert.equal(
+      await a.p.evaluate(() => localStorage.getItem("flexwars.session.v1")),
+      null,
+    );
+    await a.p.reload();
+    await a.p.getByLabel("Sign in/register", { exact: true }).waitFor();
+
+    await a.p.evaluate(() =>
+      localStorage.setItem("flexwars.session.v1", "invalid-expired-token"),
+    );
+    const rejected = a.p.waitForResponse(
+      (r) => r.url().endsWith("/social") && r.status() === 401,
+    );
+    await a.p.reload();
+    await rejected;
+    await a.p.waitForFunction(
+      () => localStorage.getItem("flexwars.session.v1") === null,
+    );
+    await a.p.getByLabel("Sign in/register", { exact: true }).waitFor();
+
     await a.click("Social");
     await a.click("Sign in or register");
     await a.click("Already registered? Sign in");

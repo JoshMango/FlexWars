@@ -4,7 +4,7 @@ import type { Route } from "../../App";
 import { T, Icon, IconName, useTheme } from "./ui";
 import type { Session } from "./Social";
 import { Pressable } from "./feedback";
-import type { Save } from "../data/profile";
+import { activeDailyStreak, type Save } from "../data/profile";
 import { Portrait } from "./Catalog";
 
 const main: [Route, string, IconName][] = [
@@ -63,8 +63,26 @@ export function WebFrame({
   show: (value: boolean) => void;
   bot: () => void;
 }>) {
-  const { u, ink, bg, panel, line, muted, accent, gold, training, nav, pink } =
-    useTheme();
+  const {
+    u,
+    ink,
+    bg,
+    panel,
+    line,
+    muted,
+    accent,
+    gold,
+    training,
+    nav,
+    pink,
+    reward,
+  } = useTheme();
+  const [now, setNow] = React.useState(Date.now);
+  React.useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(id);
+  }, []);
+  const streakDays = activeDailyStreak(s.streak, now);
   const { width, height } = useWindowDimensions();
   const compact = width < 1080,
     phone = width < 700,
@@ -225,11 +243,35 @@ export function WebFrame({
             ]}
           >
             {(width >= 890 || (phone && width >= 380)) && (
-              <View style={[u.row, { gap: 4 }]}>
-                <Icon id="coin" color={gold} size={17} />
-                <T color={gold} size={14}>
-                  {s.points}
-                </T>
+              <View style={[u.row, { gap: phone ? 4 : 10 }]}>
+                {streakDays > 0 &&
+                  (width >= 980 || (phone && width >= (back ? 445 : 415))) && (
+                    <View
+                      accessible
+                      accessibilityLabel={streakDays + "-day training streak"}
+                      style={[
+                        u.row,
+                        {
+                          gap: phone ? 3 : 4,
+                          paddingHorizontal: phone ? 5 : 9,
+                          paddingVertical: phone ? 2 : 4,
+                          borderRadius: 14,
+                          backgroundColor: reward,
+                        },
+                      ]}
+                    >
+                      <Icon id="flame" color={gold} size={phone ? 14 : 16} />
+                      <T color={gold} size={phone ? 13 : 14}>
+                        {streakDays}d
+                      </T>
+                    </View>
+                  )}
+                <View style={[u.row, { gap: 4 }]}>
+                  <Icon id="coin" color={gold} size={17} />
+                  <T color={gold} size={14}>
+                    {s.points}
+                  </T>
+                </View>
               </View>
             )}
             {session ? (

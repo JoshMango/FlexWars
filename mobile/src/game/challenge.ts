@@ -1,5 +1,5 @@
 import { Defense, invitation, parseInvite } from "../characters/catalog";
-import { Save, Match, fight } from "../data/profile";
+import { Save, Match, Streak, fight } from "../data/profile";
 import { Build, Perk, items } from "./duel";
 
 export type Snapshot = {
@@ -20,11 +20,43 @@ export type Journey = {
   offline?: boolean;
 };
 
+const dayPattern = /^\d{4}-\d{2}-\d{2}$/;
+function normalizeStreak(raw: unknown): Streak | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  const count = (v: unknown) =>
+    typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
+  const day = (v: unknown) =>
+    typeof v === "string" && dayPattern.test(v) ? v : "";
+  const lastDay = day(r.lastDay);
+  const days = lastDay ? count(r.days) : 0;
+  const bestDays = Math.max(days, count(r.bestDays));
+  const answers = count(r.answers);
+  const bestAnswers = Math.max(answers, count(r.bestAnswers));
+  const bonusDay = day(r.bonusDay);
+  return {
+    days,
+    bestDays,
+    lastDay,
+    answers,
+    bestAnswers,
+    ...(bonusDay ? { bonusDay } : {}),
+  };
+}
 export function migrate(data: unknown): Save {
   const s = data as Save & { gold?: number; xp?: number };
   if (s.version !== 1 || (s.schema && s.schema !== 2))
     throw Error("Unknown save format");
-  if (s.schema === 2) return s;
+  if (s.schema === 2) {
+    if (s.streak === undefined) return s;
+    const streak = normalizeStreak(s.streak);
+    if (!streak) {
+      const rest = { ...s };
+      delete rest.streak;
+      return rest;
+    }
+    return { ...s, streak };
+  }
   const receipts = s.receipts.map((r) => ({
     ...r,
     points: r.score * 10,

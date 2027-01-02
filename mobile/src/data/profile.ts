@@ -22,6 +22,15 @@ type Receipt = {
   mode: Mode | Lesson;
   lifetime: number;
   points: number;
+  bonus?: number;
+};
+export type Streak = {
+  days: number;
+  bestDays: number;
+  lastDay: string;
+  answers: number;
+  bestAnswers: number;
+  bonusDay?: string;
 };
 export type Save = {
   version: 1;
@@ -57,6 +66,7 @@ export type Save = {
   inbox?: { code: string; match: Match }[];
   train: SetState | null;
   receipts: Receipt[];
+  streak?: Streak;
   lifetime: number;
   points: number;
   crown: boolean;
@@ -133,6 +143,37 @@ export function act(s: Save, m: Match, move: Move): Save {
     matches: r.result ? [next, ...s.matches].slice(0, 50) : s.matches,
   };
 }
+export function localDay(now: number): string {
+  const d = new Date(now);
+  return (
+    d.getFullYear() +
+    "-" +
+    String(d.getMonth() + 1).padStart(2, "0") +
+    "-" +
+    String(d.getDate()).padStart(2, "0")
+  );
+}
+function previousDay(now: number): string {
+  const d = new Date(now);
+  const prev = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+  return (
+    prev.getFullYear() +
+    "-" +
+    String(prev.getMonth() + 1).padStart(2, "0") +
+    "-" +
+    String(prev.getDate()).padStart(2, "0")
+  );
+}
+export function activeDailyStreak(
+  streak: Streak | undefined,
+  now: number,
+): number {
+  if (!streak || streak.days <= 0 || !streak.lastDay) return 0;
+  return streak.lastDay === localDay(now) ||
+    streak.lastDay === previousDay(now)
+    ? streak.days
+    : 0;
+}
 export function train(s: Save, mode: Mode, now: number): Save {
   const id = s.receipts.filter((r) => r.mode === mode).length;
   return { ...s, train: begin(mode, id, now) };
@@ -141,19 +182,60 @@ export function submit(s: Save, value: number, now: number): Save {
   if (!s.train) return s;
   const t = answer(s.train, value, now);
   if (t === s.train) return s;
-  if (t.index !== 2) return { ...s, train: t };
+  const prev = s.streak;
+  const correct = t.pick === t.items[t.index].answer;
+  const answers = correct ? (prev?.answers ?? 0) + 1 : 0;
+  const bestAnswers = Math.max(prev?.bestAnswers ?? 0, answers);
+  const baseStreak: Streak = {
+    days: prev?.days ?? 0,
+    bestDays: prev?.bestDays ?? 0,
+    lastDay: prev?.lastDay ?? "",
+    answers,
+    bestAnswers,
+    ...(prev?.bonusDay ? { bonusDay: prev.bonusDay } : {}),
+  };
+  if (t.index !== 2) return { ...s, train: t, streak: baseStreak };
   const { score, mode } = t;
-  const lifetime = score * 10,
-    points = score * 10;
+  let streak = baseStreak;
+  let bonus = 0;
+  if (score > 0) {
+    const today = localDay(now);
+    const days =
+      prev?.lastDay === today
+        ? Math.max(1, prev.days)
+        : prev?.lastDay === previousDay(now)
+          ? prev.days + 1
+          : 1;
+    const bestDays = Math.max(prev?.bestDays ?? 0, days);
+    const tier = days >= 7 ? 20 : days >= 2 ? 10 : 0;
+    bonus = tier > 0 && prev?.bonusDay !== today ? tier : 0;
+    const bonusDay = bonus > 0 ? today : prev?.bonusDay;
+    streak = {
+      days,
+      bestDays,
+      lastDay: today,
+      answers,
+      bestAnswers,
+      ...(bonusDay ? { bonusDay } : {}),
+    };
+  }
+  const lifetime = score * 10 + bonus,
+    points = score * 10 + bonus;
+  const receipt: Receipt = {
+    id: s.receipts.length + 1,
+    score,
+    mode,
+    lifetime,
+    points,
+    ...(bonus > 0 ? { bonus } : {}),
+  };
   return {
     ...s,
     lifetime: s.lifetime + lifetime,
     points: s.points + points,
+    streak,
     train: t,
-    receipts: [
-      { id: s.receipts.length + 1, score, mode, lifetime, points },
-      ...s.receipts,
-    ],
+    receipts: [receipt, ...s.receipts],
   };
 }
 export function nextTask(s: Save, now: number): Save {

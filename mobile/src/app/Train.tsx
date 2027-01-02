@@ -3,7 +3,13 @@ import { useWide } from "./browser";
 import React, { useState, useEffect } from "react";
 import { View } from "react-native";
 
-import { nextTask, submit, train } from "../data/profile";
+import {
+  activeDailyStreak,
+  localDay,
+  nextTask,
+  submit,
+  train,
+} from "../data/profile";
 import { Screen } from "./Battle";
 import { Button, Heading, Icon, Label, T, useTheme } from "./ui";
 export function Train({
@@ -11,11 +17,35 @@ export function Train({
   save,
   practice,
 }: Screen & { practice: () => void }) {
-  const { u, aqua, bg, gold, accent, line, muted, panel, pink, ink } =
-    useTheme();
+  const {
+    u,
+    aqua,
+    bg,
+    gold,
+    accent,
+    line,
+    muted,
+    panel,
+    pink,
+    ink,
+    reward,
+    training,
+  } = useTheme();
   const wide = useWide();
   const t = s.train;
   const [now, tick] = useState(Date.now);
+  const activeDays = activeDailyStreak(s.streak, now);
+  const bestDays = s.streak?.bestDays ?? 0;
+  const answers = s.streak?.answers ?? 0;
+  const bestAnswers = s.streak?.bestAnswers ?? 0;
+  const today = localDay(now);
+  const claimedToday = s.streak?.bonusDay === today;
+  const nextDays = s.streak?.lastDay === today ? activeDays : activeDays + 1;
+  const bonusStatus = claimedToday
+    ? "Today's +" + (activeDays >= 7 ? 20 : 10) + " bonus claimed"
+    : nextDays >= 7
+      ? "Day 7+ earns +20 bonus Points/day"
+      : "Day 2+ earns +10 bonus Points/day";
   useEffect(() => {
     if (!t || t.deadline === null || t.pick !== null) return;
     const id = setInterval(() => {
@@ -46,6 +76,98 @@ export function Train({
                 "%") as `${number}%`,
             }}
           />
+        </View>
+        <View
+          style={{
+            backgroundColor: panel,
+            borderColor: line,
+            borderWidth: 1,
+            borderRadius: 18,
+            paddingHorizontal: wide ? 16 : 14,
+            paddingVertical: wide ? 14 : 13,
+            flexDirection: wide ? "row" : "column",
+            alignItems: wide ? "center" : "stretch",
+            justifyContent: "space-between",
+            gap: wide ? 14 : 12,
+          }}
+        >
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 12,
+              flex: wide ? 1 : undefined,
+            }}
+          >
+            <View
+              style={{
+                width: 42,
+                height: 42,
+                borderRadius: 21,
+                backgroundColor: activeDays > 0 ? reward : bg,
+                borderColor: line,
+                borderWidth: activeDays > 0 ? 0 : 1,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Icon
+                id="flame"
+                size={22}
+                color={activeDays > 0 ? gold : muted}
+              />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "baseline",
+                  flexWrap: "wrap",
+                  gap: 8,
+                }}
+              >
+                <T face="title" size={21}>
+                  {activeDays > 0
+                    ? activeDays + "-day streak"
+                    : "Start your streak today"}
+                </T>
+                <T color={muted} size={13}>
+                  {bestDays > 0
+                    ? "Best " + bestDays + "d"
+                    : "Complete 1 set to start"}
+                </T>
+              </View>
+              <T color={activeDays > 0 ? gold : muted} size={13}>
+                {bonusStatus}
+              </T>
+            </View>
+          </View>
+          <View
+            style={
+              wide
+                ? { width: 1, alignSelf: "stretch", backgroundColor: line }
+                : { height: 1, backgroundColor: line }
+            }
+          />
+          <View
+            style={wide ? { alignItems: "flex-end", gap: 2 } : [u.row, { gap: 8 }]}
+          >
+            <Label>Answer streak</Label>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "baseline",
+                gap: 6,
+              }}
+            >
+              <T face="title" size={20} color={answers > 0 ? accent : ink}>
+                {answers} in a row
+              </T>
+              <T color={muted} size={13}>
+                · Best {bestAnswers}
+              </T>
+            </View>
+          </View>
         </View>
         <T color={muted}>
           Three tasks per set. Earn 10 Points per correct answer.
@@ -128,14 +250,17 @@ export function Train({
             <T>
               {r.mode} {r.score}/3
             </T>
-            <T color={gold}>+{r.points} Points</T>
+            <T color={gold}>
+              +{r.points} Points{r.bonus ? " (+" + r.bonus + " bonus)" : ""}
+            </T>
           </View>
         ))}
       </View>
     );
   const item = t.items[t.index],
     done = t.pick !== null,
-    correct = t.pick === item.answer;
+    correct = t.pick === item.answer,
+    setBonus = t.index === 2 && done ? (s.receipts[0]?.bonus ?? 0) : 0;
   const seconds = Math.max(
     0,
     Math.min(20, Math.ceil(((t.deadline ?? 0) - now) / 1000)),
@@ -146,11 +271,38 @@ export function Train({
         title={item.topic.toUpperCase()}
         kicker={t.mode + "   /   Task " + (t.index + 1) + " of 3"}
       />
-      <View style={u.row}>
-        <Label color={accent}>
-          {t.score} correct{" "}
-          {t.index === 2 && done ? "" : "· " + t.score * 10 + " pts pending"}
-        </Label>
+      <View style={[u.row, { flexWrap: "wrap" }]}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 8,
+          }}
+        >
+          <Label color={accent}>
+            {t.score} correct{" "}
+            {t.index === 2 && done ? "" : "· " + t.score * 10 + " pts pending"}
+          </Label>
+          {answers >= 2 && (
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 4,
+                paddingHorizontal: 9,
+                paddingVertical: 3,
+                borderRadius: 14,
+                backgroundColor: training,
+              }}
+            >
+              <Icon id="flame" size={14} color={accent} />
+              <T face="title" size={13} color={accent}>
+                {answers} in a row
+              </T>
+            </View>
+          )}
+        </View>
         <Label color={seconds < 6 && t.deadline ? pink : muted}>
           {done ? "Answer locked" : t.deadline ? seconds + " s" : "Untimed"}
         </Label>
@@ -191,7 +343,11 @@ export function Train({
                   }
                   accessibilityRole="button"
                   disabled={done}
-                  onPress={() => save(submit(s, j, Date.now()))}
+                  onPress={() => {
+                    const clock = Date.now();
+                    tick(clock);
+                    save(submit(s, j, clock));
+                  }}
                   style={[
                     u.button,
                     {
@@ -226,7 +382,10 @@ export function Train({
                 </Label>
                 <T>{item.why}</T>
                 {t.index === 2 && (
-                  <T color={gold}>Set complete · +{10 * t.score} Points</T>
+                  <T color={gold}>
+                    Set complete · +{10 * t.score} Points
+                    {setBonus > 0 ? " (+" + setBonus + " streak bonus)" : ""}
+                  </T>
                 )}
               </View>
               <Button
