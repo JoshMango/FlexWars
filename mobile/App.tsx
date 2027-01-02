@@ -350,7 +350,6 @@ function Game() {
             {warnings}
             {store ? (
               <Catalog
-                key={tab}
                 itemsPage={tab === "Items"}
                 s={s}
                 save={save}

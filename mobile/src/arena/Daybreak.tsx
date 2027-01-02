@@ -12,7 +12,8 @@ import Svg, {
 
 // Keep the horizon aligned with the platform and the sun round in any viewport.
 export function Daybreak({ aspect }: { aspect: number }) {
-  const unit = 1 / aspect;
+  const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
+  const unit = 1 / safeAspect;
   return (
     <Svg
       width="100%"

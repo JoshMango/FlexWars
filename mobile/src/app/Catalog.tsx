@@ -100,6 +100,12 @@ export function Catalog({
   const [text, search] = useState("");
   const query = text.trim().toLowerCase();
   const [preview, show] = useState<number>();
+  const [prevItemsPage, setPrevItemsPage] = useState(itemsPage);
+  if (prevItemsPage !== itemsPage) {
+    setPrevItemsPage(itemsPage);
+    search("");
+    show(undefined);
+  }
   const slot = slots.find((k) => k === tab);
   const f = s.fighter,
     look = preview === undefined ? f : dress(f, preview, slot);
@@ -317,11 +323,12 @@ export function Catalog({
                 style={{
                   flexDirection: "row",
                   flexWrap: "wrap",
-                  justifyContent: "space-between",
-                  gap: 8,
+                  margin: -4,
                 }}
               >
-                {!matches.length && <T>No matching looks.</T>}
+                {!matches.length && (
+                  <T style={{ padding: 4 }}>No matching looks.</T>
+                )}
                 {matches.map(({ c, i }) => {
                   const active = slot
                     ? f.outfit?.[slot] === i &&
@@ -335,47 +342,56 @@ export function Catalog({
                     ? c.parts[slots.indexOf(slot as Slot)]
                     : c.name;
                   return (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={label}
-                      accessibilityState={{ selected: active }}
+                    <View
                       key={i}
-                      onPress={() => {
-                        if (cost) {
-                          show(i);
-                          return;
-                        }
-                        show(undefined);
-                        if (active && !slot) patch({ ...f, outfit: {} });
-                        else save(wear(s, i, slot));
-                      }}
                       style={{
                         width:
-                          wide && (!web || width >= 1050) ? "31.8%" : "48%",
-                        borderWidth: 2,
-                        borderColor: active || preview === i ? accent : line,
-                        borderRadius: 22,
-                        alignItems: "center",
-                        backgroundColor: panel,
-                        paddingBottom: 10,
+                          wide && (!web || width >= 1050) ? "33.3333%" : "50%",
+                        padding: 4,
                       }}
                     >
-                      <Bounce key={String(active)}>
-                        <Portrait index={i} />
-                      </Bounce>
-                      <T size={19} face="title">
-                        {label}
-                      </T>
-                      <T size={13} color={cost ? gold : accent}>
-                        {active
-                          ? "Wearing ✓"
-                          : cost
-                            ? (slot ? "Piece · " : "Set · ") + cost + " Points"
-                            : c.cost
-                              ? "Owned"
-                              : "Free"}
-                      </T>
-                    </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={label}
+                        accessibilityState={{ selected: active }}
+                        onPress={() => {
+                          if (cost) {
+                            show(i);
+                            return;
+                          }
+                          show(undefined);
+                          if (active && !slot) patch({ ...f, outfit: {} });
+                          else save(wear(s, i, slot));
+                        }}
+                        style={{
+                          width: "100%",
+                          borderWidth: 2,
+                          borderColor: active || preview === i ? accent : line,
+                          borderRadius: 22,
+                          alignItems: "center",
+                          backgroundColor: panel,
+                          paddingBottom: 10,
+                        }}
+                      >
+                        <Bounce key={String(active)}>
+                          <Portrait index={i} />
+                        </Bounce>
+                        <T size={19} face="title">
+                          {label}
+                        </T>
+                        <T size={13} color={cost ? gold : accent}>
+                          {active
+                            ? "Wearing ✓"
+                            : cost
+                              ? (slot ? "Piece · " : "Set · ") +
+                                cost +
+                                " Points"
+                              : c.cost
+                                ? "Owned"
+                                : "Free"}
+                        </T>
+                      </Pressable>
+                    </View>
                   );
                 })}
               </View>

@@ -38,6 +38,7 @@ export function Cloudscape({
     a.start();
     return () => a.stop();
   }, [lift, altitude, reduced]);
+  const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
   const cloud = light ? "#ffffff" : "#64599d";
   return (
     <>
@@ -65,7 +66,7 @@ export function Cloudscape({
           </RadialGradient>
         </Defs>
         <Rect width="600" height="600" fill="url(#breeze)" />
-        <G transform={"translate(300 312) scale(" + 1 / aspect + " 1)"}>
+        <G transform={"translate(300 312) scale(" + 1 / safeAspect + " 1)"}>
           <Circle r="289" fill="url(#sunrise)" opacity="0.68" />
           {Array.from({ length: 18 }, (_, i) => (
             <Path
@@ -86,7 +87,7 @@ export function Cloudscape({
               " " +
               ((23 + i * i * 47) % 540) +
               ") scale(" +
-              (0.5 + (i % 4) * 0.26) / aspect +
+              (0.5 + (i % 4) * 0.26) / safeAspect +
               " " +
               (0.5 + (i % 4) * 0.26) +
               ")"

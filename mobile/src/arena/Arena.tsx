@@ -39,6 +39,7 @@ type Scene = {
   result?: string | null;
 };
 function Sky({ aspect }: { aspect: number }) {
+  const safeAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
   return (
     <Svg
       style={StyleSheet.absoluteFill}
@@ -65,7 +66,7 @@ function Sky({ aspect }: { aspect: number }) {
       </Defs>
       <Rect width="400" height="310" fill="url(#sky)" />
       <G
-        transform={`translate(200 0) scale(${400 / 310 / aspect} 1) translate(-200 0)`}
+        transform={`translate(200 0) scale(${400 / 310 / safeAspect} 1) translate(-200 0)`}
       >
         <Circle cx="200" cy="139" r="145" fill="url(#halo)" />
         {Array.from({ length: 48 }, (_, j) => (
@@ -289,6 +290,7 @@ function World({
 
     const impact = Math.max(0, 1 - Math.abs(t - 0.74) * 6);
 
+    if (!(size.width > 0 && size.height > 0)) return;
     const ratio = size.width / size.height;
     const spread = tour
       ? Math.min(2.3, Math.max(1.46, (tour.w / tour.h) * 1.15))
@@ -573,10 +575,11 @@ export function Arena(props: Scene & { height: number; lite: boolean }) {
   );
   return (
     <View
-      onLayout={({ nativeEvent: { layout } }) =>
-        resize(layout.width / Math.max(1, layout.height))
-      }
-      style={{ height: props.height, overflow: "hidden" }}
+      onLayout={({ nativeEvent: { layout } }) => {
+        if (layout.width > 0 && layout.height > 0)
+          resize(layout.width / layout.height);
+      }}
+      style={{ width: "100%", height: props.height, overflow: "hidden" }}
     >
       {view ? (
         <Cloudscape
@@ -601,12 +604,21 @@ export function Arena(props: Scene & { height: number; lite: boolean }) {
               preserveDrawingBuffer: !!props.capture,
             }}
             onCreated={({ gl }) => {
+              if (gl.getContext?.()?.isContextLost?.()) {
+                set(true);
+                return;
+              }
               gl.setClearColor(0, 0);
               // Frame callbacks run outside React's error boundary.
               const render = gl.render.bind(gl);
               let stopped = false;
               gl.render = (scene, camera) => {
                 if (stopped) return;
+                if (gl.getContext?.()?.isContextLost?.()) {
+                  stopped = true;
+                  set(true);
+                  return;
+                }
                 try {
                   render(scene, camera);
                 } catch (error) {
@@ -615,9 +627,9 @@ export function Arena(props: Scene & { height: number; lite: boolean }) {
                   set(true);
                 }
               };
-              gl.domElement?.addEventListener?.("webglcontextlost", () =>
-                set(true),
-              );
+              gl.domElement?.addEventListener?.("webglcontextlost", () => {
+                if (gl.domElement?.isConnected !== false) set(true);
+              });
             }}
           >
             <World {...props} />
