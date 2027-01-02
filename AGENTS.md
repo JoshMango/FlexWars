@@ -19,5 +19,6 @@ Build the Android game in `mobile/` with Expo, React Native and strict TypeScrip
 13. Run the multi-tab challenge test and the Pip purchases test against a fresh web export. Test link previews without sending messages. Do not mix cached practice with verified results.
 
 14. Keep WebFrame and browser history behavior scoped to the browser. Check open and collapsed navigation, fixed subtabs, search and outfit changes after a turn. Exercise defense access with unrelated accounts and guest links. Keep server-delivered logs separate from verified progression.
+15. Read `handoff.md` at the start of each session for shared cross-contributor context, active branch status, and Linear roadmap alignment. Label every handoff entry or update with its author (`mango` for repo owner, `bern` for contributor) and branch, and keep feature changes on their own branch until verified and merged.
 
 The root workspace briefs remain available outside this clone. Keep these repository instructions, the README and SKILLS in sync with the application.
